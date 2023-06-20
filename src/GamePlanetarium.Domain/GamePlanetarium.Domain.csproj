@@ -7,32 +7,10 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <Compile Remove="Domain\**" />
-      <Compile Remove="Statistics\GameStatisticsData.cs" />
-      <Compile Remove="DTO\**" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <EmbeddedResource Remove="Domain\**" />
-      <EmbeddedResource Remove="DTO\**" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <None Remove="Domain\**" />
-      <None Remove="DTO\**" />
-    </ItemGroup>
-
-    <ItemGroup>
       <PackageReference Include="AutoMapper" Version="12.0.1" />
       <PackageReference Include="Microsoft.EntityFrameworkCore" Version="7.0.5" />
       <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="7.0.5" />
       <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="7.0.5" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Reference Include="PresentationCore">
-        <HintPath>..\..\..\..\..\..\..\..\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\7.0.0\PresentationCore.dll</HintPath>
-      </Reference>
     </ItemGroup>
 
 </Project>
