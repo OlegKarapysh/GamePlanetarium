@@ -4,6 +4,10 @@ namespace GamePlanetarium.Domain.Game;
 
 public class ImageSeedUkr : ImageSeed
 {
+    public ImageSeedUkr(string? baseDirectory = null) : base(baseDirectory)
+    {
+    }
+
     public override QuestionImage[] QuestionImages
     {
         get

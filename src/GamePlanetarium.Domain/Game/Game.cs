@@ -53,6 +53,13 @@ public class Game
             .ToArray();
     }
 
+    public Answers[][] GetAllCorrectAnswers()
+    {
+        return Questions
+            .Select(q => q.Answers.Where(a => a.IsCorrect).Select(a => a.Number).ToArray())
+            .ToArray();
+    }
+
     public QuestionImage[] GetQuestionImages() => Questions.Select(q => q.QuestionImage).ToArray();
 
     public void ChangeQuestionsTextBySeed(QuestionTextSeed seed)

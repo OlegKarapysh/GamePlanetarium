@@ -94,14 +94,16 @@ public partial class App
         }));
     }
 
-    private (QuestionTextSeed, QuestionImage[], Answers[]) GetGameSeedsFromDb(
+    private (QuestionTextSeed, QuestionImage[], Answers[][]) GetGameSeedsFromDb(
         GameDb db, Func<QuestionEntity, bool> gameQuestionsPredicate)
     {
         var game = new GameObservable(db.Questions
                                         .Include(q => q.Answers).Include(q => q.QuestionImage)
-                                        .Where(gameQuestionsPredicate).ToArray()
+                                        .Where(gameQuestionsPredicate)
+                                        .OrderBy(q => q.QuestionNumber)
+                                        .ToArray()
                                         .Select(q => _mapper!.Map<SingleAnswerQuestion>(q)).ToArray());
-        return (game.GetQuestionTextSeed(), game.GetQuestionImages(), game.GetCorrectAnswers());
+        return (game.GetQuestionTextSeed(), game.GetQuestionImages(), game.GetAllCorrectAnswers());
     }
 
     private void App_OnExit(object sender, ExitEventArgs e)

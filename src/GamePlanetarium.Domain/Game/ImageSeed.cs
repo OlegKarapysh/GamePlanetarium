@@ -10,6 +10,13 @@ public abstract class ImageSeed
     public const string ImageExtension = ".png";
     protected const string ImagesDirectoryName = "Images";
 
+    private readonly string _baseDirectory;
+
+    protected ImageSeed(string? baseDirectory = null)
+    {
+        _baseDirectory = baseDirectory ?? AppContext.BaseDirectory;
+    }
+
     protected byte[] ConvertImageToBytes(string imagePath)
     {
         using var fileStream = new FileStream(imagePath, FileMode.Open, FileAccess.Read);
@@ -18,5 +25,6 @@ public abstract class ImageSeed
         return memoryStream.ToArray();
     }
 
-    protected string BuildPathToImage(string imageName) => ImagesDirectoryName + "\\" + imageName;
+    protected string BuildPathToImage(string imageName) =>
+        Path.Combine(_baseDirectory, ImagesDirectoryName, imageName);
 }

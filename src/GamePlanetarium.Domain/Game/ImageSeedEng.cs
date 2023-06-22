@@ -4,6 +4,10 @@ namespace GamePlanetarium.Domain.Game;
 
 public class ImageSeedEng : ImageSeed
 {
+    public ImageSeedEng(string? baseDirectory = null) : base(baseDirectory)
+    {
+    }
+
     public override QuestionImage[] QuestionImages
     {
         get
@@ -13,8 +17,20 @@ public class ImageSeedEng : ImageSeed
             {
                 var imageName = i + EngPostfix + ImageExtension;
                 var coloredImageName = i + ColoredImagePostfix + EngPostfix + ImageExtension;
-                var blackWhiteImage = ConvertImageToBytes(BuildPathToImage(imageName));
-                var coloredImage = ConvertImageToBytes(BuildPathToImage(coloredImageName));
+                var blackWhitePath = BuildPathToImage(imageName);
+                var coloredPath = BuildPathToImage(coloredImageName);
+                if (!File.Exists(blackWhitePath))
+                {
+                    imageName = i + ImageExtension;
+                    blackWhitePath = BuildPathToImage(imageName);
+                }
+                if (!File.Exists(coloredPath))
+                {
+                    coloredImageName = i + ColoredImagePostfix + ImageExtension;
+                    coloredPath = BuildPathToImage(coloredImageName);
+                }
+                var blackWhiteImage = ConvertImageToBytes(blackWhitePath);
+                var coloredImage = ConvertImageToBytes(coloredPath);
                 var image = new QuestionImage(imageName, blackWhiteImage, coloredImage);
                 images.Add(image);
             }

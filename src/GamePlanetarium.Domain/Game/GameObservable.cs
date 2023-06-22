@@ -5,7 +5,7 @@ namespace GamePlanetarium.Domain.Game;
 
 public sealed class GameObservable : Game, IGameObservable
 {
-    public const int QuestionsCount = 10;
+    public const int QuestionsCount = 15;
     public event EventHandler? GameEnded;
     public event EventHandler<AnsweredQuestionInfo>? TriedAnsweringQuestion;
 
