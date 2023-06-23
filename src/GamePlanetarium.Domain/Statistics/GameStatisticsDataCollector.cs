@@ -5,15 +5,17 @@ namespace GamePlanetarium.Domain.Statistics;
 
 public class GameStatisticsDataCollector
 {
+    private readonly HashSet<byte> _answeredQuestions = new();
+
     public bool IsGameEnded { get; private set; }
     public Dictionary<byte, QuestionStatisticsData> QuestionsStatistics { get; } = new();
-    public byte QuestionsAnsweredCount => (byte)QuestionsStatistics.Count;
+    public byte QuestionsAnsweredCount => (byte)_answeredQuestions.Count;
     public DateOnly DateStamp { get; }
 
     public GameStatisticsDataCollector(IGameObservable game, DateOnly? dateStamp = null)
     {
         ArgumentNullException.ThrowIfNull(game);
-        
+
         DateStamp = dateStamp ?? DateOnly.FromDateTime(DateTime.Today);
         game.GameEnded += OnGameEnded;
         game.TriedAnsweringQuestion += OnQuestionAnswered;
@@ -27,10 +29,18 @@ public class GameStatisticsDataCollector
             QuestionsStatistics.Add(questionNumber, new QuestionStatisticsData
             {
                 FirstAnswerText = info.FirstAnswer.Text,
-                QuestionOrder = (byte)(QuestionsAnsweredCount + 1)
+                QuestionOrder = (byte)(QuestionsStatistics.Count + 1)
             });
         }
-        QuestionsStatistics[questionNumber].UpdateIncorrectAnswersCount(info.IsAnsweredCorrectly);
+        if (!_answeredQuestions.Contains(questionNumber))
+        {
+            QuestionsStatistics[questionNumber].UpdateIncorrectAnswersCount(info.IsAnsweredCorrectly);
+            if (info.IsAnsweredCorrectly)
+            {
+                _answeredQuestions.Add(questionNumber);
+            }
+        }
     }
+
     private void OnGameEnded(object? sender, EventArgs e) => IsGameEnded = true;
 }
