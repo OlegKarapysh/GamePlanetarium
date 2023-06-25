@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using System.Threading;
 using System.Windows;
 using AutoMapper;
 using GamePlanetarium.Domain.Answer;
@@ -19,11 +20,20 @@ public partial class App
 {
     private const string ConnectionString =
         @"Server=(localdb)\MSSQLLocalDB;Database=GamePlanetarium;Trusted_Connection=True;";
+    private Mutex? _appMutex;
+    private bool _ownsMutex;
     private Mapper? _mapper;
     private MainWindowViewModel? _mainWindowViewModel;
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        _appMutex = new Mutex(true, "CheckYourKnowledgeGame", out _ownsMutex);
+        if (!_ownsMutex)
+        {
+            Shutdown();
+            return;
+        }
+
         _mapper = CreateConfiguredMapper();
         using var db = new GameDb(ConnectionString);
         {
@@ -108,11 +118,17 @@ public partial class App
 
     private void App_OnExit(object sender, ExitEventArgs e)
     {
-        if (_mainWindowViewModel!.Game.Questions.Any(q => q.IsAnswered))
+        if (_mainWindowViewModel is not null && _mainWindowViewModel.Game.Questions.Any(q => q.IsAnswered))
         {
             using var db = new GameDb(ConnectionString);
-            db.GameStatistics.Add(_mapper!.Map<GameStatisticsDataEntity>(_mainWindowViewModel!.GameStatistics)!);
+            db.GameStatistics.Add(_mapper!.Map<GameStatisticsDataEntity>(_mainWindowViewModel.GameStatistics)!);
             db.SaveChanges();
         }
+
+        if (_ownsMutex)
+        {
+            _appMutex?.ReleaseMutex();
+        }
+        _appMutex?.Dispose();
     }
 }

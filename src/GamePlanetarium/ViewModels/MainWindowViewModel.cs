@@ -33,6 +33,7 @@ public class MainWindowViewModel : ViewModelBase
         {
             _isUkrLocalization = value;
             GameTitle = value ? GameTitleUkr : GameTitleEng;
+            GameTitleCanvasOffset = value ? 0 : GameTitleEnglishOffset;
             OnPropertyChanged();
         }
     }
@@ -45,11 +46,22 @@ public class MainWindowViewModel : ViewModelBase
             OnPropertyChanged();
         }
     }
-    // TODO: Fix title string position during localization change.
+    public int GameTitleCanvasOffset
+    {
+        get => _gameTitleCanvasOffset;
+        set
+        {
+            _gameTitleCanvasOffset = value;
+            OnPropertyChanged();
+        }
+    }
+
     private const string GameTitleUkr = "ТЕСТ НА УВАЖНІСТЬ";
     private const string GameTitleEng = "ATTENTION TEST";
+    private const int GameTitleEnglishOffset = 48;
     private bool _isUkrLocalization = true;
     private string _gameTitle = GameTitleUkr;
+    private int _gameTitleCanvasOffset;
     private readonly QuestionImageViewModel.QuestionImagePosition[] _questionImagePositions;
 
     public MainWindowViewModel(IGameFactory gameFactoryUkr, IGameFactory gameFactoryEng, Mapper mapper)
@@ -61,19 +73,18 @@ public class MainWindowViewModel : ViewModelBase
         Mapper = mapper;
         Game = gameFactoryUkr.GetGameBySeed();
         GameStatistics = new GameStatisticsDataCollector(Game);
-        // TODO: Fix images' positions and size to fit 10 question game.
         _questionImagePositions = new QuestionImageViewModel.QuestionImagePosition[]
         {
-            new(15, 530, 11),
+            new(5, 530, 11),
             new(0, 850, -5),
             new(10, 1150, 21),
             new(15, 1480, 25),
             new(230, 360, -29),
-            new(230, 650, -15),
+            new(230, 650, -15, 330),
             new(320, 1020, -2),
             new(305, 1270, -15),
             new(330, 1530, 12),
-            new(590, 1420, 13),
+            new(590, 1420, 12),
             new(580, 1150, 3),
             new(580, 900, -4),
             new(580, 600, 15),
@@ -84,7 +95,7 @@ public class MainWindowViewModel : ViewModelBase
         BitmapImagesEng = InitBitmapImages(gameFactoryEng.QuestionImages);
         QuestionImages = InitQuestionImageViewModels(
             BitmapImagesUkr.Select(i => i.BlackWhite).ToArray(), _questionImagePositions);
-        
+
         ShowQuestionImageCommand = new ShowQuestionWindowCommand(this);
         RestartGameCommand = new RestartGameCommand(this);
         ChangeLocalizationCommand = new ChangeLocalizationCommand(this);

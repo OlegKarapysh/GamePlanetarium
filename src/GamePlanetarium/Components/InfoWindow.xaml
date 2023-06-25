@@ -21,15 +21,18 @@
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            
-            <Button Grid.Row="0" Grid.Column="1" x:Name="CloseButton"  
+
+            <Button Grid.Row="0" Grid.Column="2" x:Name="CloseButton"  
                     Style="{StaticResource CloseButton}"
                     TouchUp="CloseButton_OnTouchUp"
                     Click="CloseButton_OnClick"/>
-            <TextBlock Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" x:Name="MessageTextBlock"
+            <TextBlock Grid.Row="{Binding MessageRow}" Grid.RowSpan="{Binding MessageRowSpan}"
+                       Grid.Column="{Binding MessageColumn}" Grid.ColumnSpan="2"
+                       x:Name="MessageTextBlock"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
                        TextAlignment="Center"
@@ -37,12 +40,11 @@
                        TextWrapping="Wrap"
                        FontSize="40"
                        Text="{Binding Message}"/>
-            <Image Grid.Row="0" Grid.Column="1" Grid.RowSpan="2"
-                   HorizontalAlignment="Right"
+            <Image Grid.Row="0" Grid.Column="{Binding ImageColumn}" Grid.RowSpan="2"
+                   HorizontalAlignment="{Binding ImageHorizontalAlignment}"
                    VerticalAlignment="Bottom"
-                   Source = "{Binding InfoImageSource}"
-                   MaxHeight="450"/>
+                   Source="{Binding InfoImageSource}"
+                   MaxHeight="400"/>
         </Grid>
     </Border>
 </Window>
-

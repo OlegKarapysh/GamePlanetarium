@@ -1,4 +1,6 @@
-﻿namespace GamePlanetarium.ViewModels;
+﻿using System.Windows;
+
+namespace GamePlanetarium.ViewModels;
 
 public class InfoWindowViewModel : ViewModelBase
 {
@@ -26,6 +28,11 @@ public class InfoWindowViewModel : ViewModelBase
             OnPropertyChanged();
         }
     }
+    public int ImageColumn { get; }
+    public HorizontalAlignment ImageHorizontalAlignment { get; }
+    public int MessageColumn { get; }
+    public int MessageRow { get; }
+    public int MessageRowSpan { get; }
 
     private const string IncorrectAnswerMessageUkr = "Цікава відповідь,\nале можливо спробуємо ще раз?";
     private const string IncorrectAnswerMessageEng = "The option is interesting,\nbut can we try again?";
@@ -49,5 +56,21 @@ public class InfoWindowViewModel : ViewModelBase
         var typeInt = (int)type;
         Message = isUkr ? _messagesByType[typeInt].Ukr : _messagesByType[typeInt].Eng;
         InfoImageSource = _infoImageSourcesByType[typeInt];
+        if (type == MessageType.IncorrectAnswer)
+        {
+            ImageColumn = 0;
+            ImageHorizontalAlignment = HorizontalAlignment.Left;
+            MessageColumn = 1;
+            MessageRow = 1;
+            MessageRowSpan = 1;
+        }
+        else
+        {
+            ImageColumn = 2;
+            ImageHorizontalAlignment = HorizontalAlignment.Right;
+            MessageColumn = 0;
+            MessageRow = 0;
+            MessageRowSpan = 2;
+        }
     }
 }

@@ -14,7 +14,6 @@
         Style="{StaticResource WithDefaultFont}">
     <Window.Resources>
         <Style x:Key="QuestionImage" TargetType="{x:Type Image}">
-            <Setter Property="MaxHeight" Value="215"/>
             <Setter Property="Effect">
                 <Setter.Value>
                     <DropShadowEffect Direction="30" 
@@ -23,8 +22,6 @@
                 </Setter.Value>
             </Setter>
             <EventSetter Event="MouseDown" Handler="OnQuestionImageActivated"/>
-            <!-- TODO: decide what to do with Touch events -->
-            <!-- <EventSetter Event="TouchUp" Handler="OnQuestionImageActivated"/> -->
         </Style>
     </Window.Resources>
     
@@ -78,6 +75,8 @@
         
         <Canvas Grid.Row="2" Grid.Column="1">
             <TextBlock x:Name="GameTitleTextBlock"
+                       Canvas.Left="{Binding GameTitleCanvasOffset}"
+                       Canvas.Top="{Binding GameTitleCanvasOffset}"
                        FontFamily="{StaticResource BebasNeue}" 
                        FontWeight="Bold"
                        Foreground="White"
@@ -107,6 +106,7 @@
                     <Image Tag="{Binding QuestionImageTagIndex}"
                            Source="{Binding ImageSource}"
                            IsEnabled="{Binding IsEnabled}"
+                           MaxHeight="{Binding MaxHeight}"
                            Style="{StaticResource QuestionImage}">
                         <Image.LayoutTransform>
                             <RotateTransform Angle="{Binding RotateAngle}"/>
