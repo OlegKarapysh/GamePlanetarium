@@ -1,12 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media.Imaging;
 using GamePlanetarium.Domain.Entities;
 using GamePlanetarium.Domain.Entities.Statistics;
 using GamePlanetarium.Domain.Statistics;
@@ -16,21 +14,28 @@ namespace GamePlanetarium.Commands;
 
 public class RestartGameCommand : ICommand
 {
-    public event EventHandler? CanExecuteChanged;
+    public event EventHandler? CanExecuteChanged
+    {
+        add => CommandManager.RequerySuggested += value;
+        remove => CommandManager.RequerySuggested -= value;
+    }
 
     private readonly MainWindowViewModel _mainWindow;
-    
+    private bool _isExecuting;
+
     public RestartGameCommand(MainWindowViewModel mainWindow) => _mainWindow = mainWindow;
 
-    public bool CanExecute(object? parameter) => true;
+    public bool CanExecute(object? parameter) => !_isExecuting;
 
     public void Execute(object? parameter)
     {
-        if (_mainWindow.Game.Questions.All(q => !q.IsAnswered))
+        if (_isExecuting || _mainWindow.Game.Questions.All(q => !q.IsAnswered))
         {
             return;
         }
-        // TODO: Get connection string from file.
+
+        _isExecuting = true;
+        CommandManager.InvalidateRequerySuggested();
         using (var db = new GameDb(
                    @"Server=(localdb)\MSSQLLocalDB;Database=GamePlanetarium;Trusted_Connection=True;"))
         {
@@ -38,6 +43,8 @@ public class RestartGameCommand : ICommand
             db.SaveChanges();
         }
         var progressBar = (ProgressBar)parameter!;
+        var dispatcher = progressBar.Dispatcher;
+        progressBar.Value = 0;
         progressBar.Visibility = Visibility.Visible;
         var backgroundWorker = new BackgroundWorker { WorkerReportsProgress = true };
         backgroundWorker.DoWork += (sender, _) =>
@@ -55,19 +62,26 @@ public class RestartGameCommand : ICommand
             _mainWindow.GameStatistics = new GameStatisticsDataCollector(_mainWindow.Game);
             for (int i = 0; i < _mainWindow.QuestionImages.Count; i++)
             {
-                _mainWindow.QuestionImages[i].ImageSource = bitmapImages[i].BlackWhite;
-                _mainWindow.QuestionImages[i].IsEnabled = true;
-                worker.ReportProgress(currentProgressPercentage += progressStep);
+                var index = i;
+                dispatcher.Invoke(() =>
+                {
+                    _mainWindow.QuestionImages[index].ImageSource = bitmapImages[index].BlackWhite;
+                    _mainWindow.QuestionImages[index].IsEnabled = true;
+                });
+                worker.ReportProgress(Math.Min(100, currentProgressPercentage += progressStep));
                 Thread.Sleep(1);
             }
         };
         backgroundWorker.ProgressChanged += (_, args) =>
         {
             progressBar.Value = args.ProgressPercentage;
-            if (args.ProgressPercentage >= 100)
-            {
-                progressBar.Visibility = Visibility.Hidden;
-            }
+        };
+        backgroundWorker.RunWorkerCompleted += (_, _) =>
+        {
+            progressBar.Visibility = Visibility.Hidden;
+            progressBar.Value = 0;
+            _isExecuting = false;
+            CommandManager.InvalidateRequerySuggested();
         };
         backgroundWorker.RunWorkerAsync();
     }

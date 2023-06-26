@@ -21,6 +21,7 @@ public class BitmapImageConverter
         imageSource.StreamSource = memoryStream;
         imageSource.CacheOption = BitmapCacheOption.OnLoad;
         imageSource.EndInit();
+        imageSource.Freeze();
         return imageSource;
     }
 }
