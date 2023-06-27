@@ -5,8 +5,6 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using GamePlanetarium.Domain.Entities;
-using GamePlanetarium.Domain.Entities.Statistics;
 using GamePlanetarium.Domain.Statistics;
 using GamePlanetarium.ViewModels;
 
@@ -36,12 +34,7 @@ public class RestartGameCommand : ICommand
 
         _isExecuting = true;
         CommandManager.InvalidateRequerySuggested();
-        using (var db = new GameDb(
-                   @"Server=(localdb)\MSSQLLocalDB;Database=GamePlanetarium;Trusted_Connection=True;"))
-        {
-            db.GameStatistics.Add(_mainWindow.Mapper.Map<GameStatisticsDataEntity>(_mainWindow.GameStatistics)!);
-            db.SaveChanges();
-        }
+        _mainWindow.SaveGameStatistics();
         var progressBar = (ProgressBar)parameter!;
         var dispatcher = progressBar.Dispatcher;
         progressBar.Value = 0;

@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -63,14 +64,20 @@ public class MainWindowViewModel : ViewModelBase
     private string _gameTitle = GameTitleUkr;
     private int _gameTitleCanvasOffset;
     private readonly QuestionImageViewModel.QuestionImagePosition[] _questionImagePositions;
+    private readonly Action<GameStatisticsDataCollector>? _saveGameStatistics;
 
-    public MainWindowViewModel(IGameFactory gameFactoryUkr, IGameFactory gameFactoryEng, Mapper mapper)
+    public MainWindowViewModel(
+        IGameFactory gameFactoryUkr,
+        IGameFactory gameFactoryEng,
+        Mapper mapper,
+        Action<GameStatisticsDataCollector>? saveGameStatistics = null)
     {
         GameFactoryEng = gameFactoryEng;
         GameFactoryUkr = gameFactoryUkr;
         GameFactoryEng.OnGameEnded = (_, _) => ShowVictoryWindow();
         GameFactoryUkr.OnGameEnded = (_, _) => ShowVictoryWindow();
         Mapper = mapper;
+        _saveGameStatistics = saveGameStatistics;
         Game = gameFactoryUkr.GetGameBySeed();
         GameStatistics = new GameStatisticsDataCollector(Game);
         _questionImagePositions = new QuestionImageViewModel.QuestionImagePosition[]
@@ -104,6 +111,11 @@ public class MainWindowViewModel : ViewModelBase
     public void ChangeLocal()
     {
         IsUkrLocalization = !IsUkrLocalization;
+    }
+
+    public void SaveGameStatistics()
+    {
+        _saveGameStatistics?.Invoke(GameStatistics);
     }
 
     private List<(BitmapImage BlackWhite, BitmapImage Colored)> InitBitmapImages(QuestionImage[] imageSeed)
