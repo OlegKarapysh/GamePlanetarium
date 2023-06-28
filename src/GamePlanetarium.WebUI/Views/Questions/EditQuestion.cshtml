@@ -3,14 +3,8 @@
 @{
     ViewBag.Title = "Редагування питання";
     Layout = "_Layout";
-    var answers = Model.Answers.ToArray();
+    var answers = Model.Answers.OrderBy(a => a.AnswerOrder).ToArray();
     var radioButtonLabels = new[] { "Перша", "Друга", "Третя" };
-}
-@if (ViewData["ErrorMessage"] is not null)
-{
-    <script>
-        alert("Треба завантажити обидві валідні картинки питання у форматі png!")
-    </script>
 }
 <h2>Редагування питання номер @Model.QuestionNumber</h2>
 
@@ -44,11 +38,11 @@
         }
     </div>
     <div class="form-group mb-3">
-        <p><strong>Картинки питання: </strong></p>
+        <p><strong>Картинки питання (необов’язково, якщо не потрібно змінювати): </strong></p>
         <input type="hidden" name="QuestionImageId" value="@Model.QuestionImage.Id" />
         <input type="hidden" name="QuestionImageName" value="@Model.QuestionImage.ImageName" />
         <div class="file-input mb-2">
-            <input type="file" class="custom-file-input" name="blackWhiteImage" accept="image/png" id="img1" 
+            <input type="file" class="custom-file-input" name="blackWhiteImage" accept="image/png" id="img1"
                    onchange="updateFileName(this, 'img1-span')">
             <label for="img1">
                 <span>Оберіть чорно-білу картинку...</span>
@@ -68,37 +62,37 @@
     <button type="submit" class="btn btn-primary">Готово</button>
 </form>
 
-
 @section Scripts {
     <script>
     document.getElementById("editQuestionForm").addEventListener("submit", async function(event) {
-      event.preventDefault(); 
+        event.preventDefault();
+        if (typeof $ === "function" && typeof $(this).valid === "function" && !$(this).valid()) {
+            return;
+        }
         let formData = new FormData(this);
         let response = await fetch("/Questions/EditQuestion", {
-          method: "POST",
-          body: formData
+            method: "POST",
+            body: formData
         });
-        let responseData = await response.json()
+        let responseData = await response.json();
         if (!responseData.success) {
-          alert(responseData.errorMessage)
+            alert(responseData.errorMessage);
         }
         else {
-          alert('Питання успішно змінено. Не забудьте також змінити відповідне питання англійською мовою, якщо треба!')
-          window.location.href = responseData.redirect
+            alert('Питання успішно змінено. Не забудьте також змінити відповідне питання англійською мовою, якщо треба!');
+            window.location.href = responseData.redirect;
         }
-      });
-      document.addEventListener("DOMContentLoaded", function() {
+    });
+    document.addEventListener("DOMContentLoaded", function() {
         let defaultInput = document.getElementById("QuestionText");
         defaultInput.select();
-      });
-      function updateFileName(input, spanId) {
-          let fileName = input.files[0].name;
-          let label = document.getElementById(spanId);
-          label.innerHTML = fileName;
-      }
+    });
+    function updateFileName(input, spanId) {
+        let label = document.getElementById(spanId);
+        label.textContent = input.files.length > 0 ? input.files[0].name : "";
+    }
     </script>
     <script src="https://ajax.aspnetcdn.com/ajax/jQuery/jquery-3.5.1.min.js"></script>
     <script src="https://ajax.aspnetcdn.com/ajax/jquery.validate/1.17.0/jquery.validate.min.js"></script>
     <script src="https://ajax.aspnetcdn.com/ajax/jquery.validation.unobtrusive/3.2.10/jquery.validate.unobtrusive.min.js"></script>
 }
-

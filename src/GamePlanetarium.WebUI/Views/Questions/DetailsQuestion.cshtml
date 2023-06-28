@@ -30,7 +30,7 @@
             <div class="mt-4">
                 <h4>Відповіді:</h4>
                 <ul class="list-group">
-                    @foreach (var answer in Model.Answers)
+                    @foreach (var answer in Model.Answers.OrderBy(a => a.AnswerOrder))
                     {
                         <li class="list-group-item">
                             <h5>@AnswerOrderInWords(answer.AnswerOrder) (@IsCorrectInWords(answer.IsCorrect))</h5>

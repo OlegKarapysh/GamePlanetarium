@@ -11,7 +11,7 @@
     <div class="card">
         <div class="card-body">
             <h5 class="card-text">Дата гри: @Model.DateStamp.ToString("d")</h5>
-            <h5 class="card-text">Гра @(Model.IsGameEnded ? "" : "не") завершена</h5>
+            <h5 class="card-text">Гра @(Model.IsGameEnded ? "завершена" : "не завершена")</h5>
             <h5 class="card-text">Всього правильних відповідей: @Model.QuestionsAnsweredCount</h5>
 
             <div class="mt-4">
