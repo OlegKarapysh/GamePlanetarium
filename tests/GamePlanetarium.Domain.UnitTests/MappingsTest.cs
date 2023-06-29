@@ -164,4 +164,39 @@ public class MappingsTest
         reverseMapping.Answers.Should()!.HaveCount(answers1.Length);
         reverseMapping.QuestionImage.Should()!.NotBeNull()!.And.BeOfType<QuestionImage>();
     }
+
+    [Fact]
+    public void QuestionProfile_ShouldOrderAnswersByAnswerOrder_WhenMappingFromEntity()
+    {
+        var entity = new QuestionEntity
+        {
+            Id = 1,
+            QuestionNumber = 1,
+            QuestionText = "question1",
+            IsUkr = true,
+            QuestionImage = new QuestionImageEntity
+            {
+                Id = 1,
+                ImageName = "1.png",
+                BlackWhiteImageSource = new byte[] { 1, 2 },
+                ColoredImageSource = new byte[] { 3, 4 },
+                HashCode = 123
+            },
+            Answers = new AnswerEntity[]
+            {
+                new() { Id = 3, AnswerOrder = 2, AnswerText = "third", IsCorrect = false },
+                new() { Id = 1, AnswerOrder = 0, AnswerText = "first", IsCorrect = true },
+                new() { Id = 2, AnswerOrder = 1, AnswerText = "second", IsCorrect = false }
+            }
+        };
+
+        var mapped = _mapper.Map<SingleAnswerQuestion>(entity)!;
+
+        mapped.Answers[0].Number.Should()!.Be(Answers.First);
+        mapped.Answers[0].Text.Should()!.Be("first");
+        mapped.Answers[1].Number.Should()!.Be(Answers.Second);
+        mapped.Answers[1].Text.Should()!.Be("second");
+        mapped.Answers[2].Number.Should()!.Be(Answers.Third);
+        mapped.Answers[2].Text.Should()!.Be("third");
+    }
 }

@@ -188,4 +188,27 @@ public class GameObservableTest
         _sut.Questions[0].Answers[0].Text.Should()!.Be(seed.Data[0].AnswersText[0]);
         _sut.Questions[1].Answers[1].Text.Should()!.Be(seed.Data[1].AnswersText[1]);
     }
+
+    [Fact]
+    public void GetAllCorrectAnswers_ShouldReturnAllCorrectAnswersPerQuestion()
+    {
+        var questionImage = new QuestionImage("QuestionImage1", new byte[] { 1, 2 }, new byte[] { 2, 1 });
+        var allCorrectAnswers = new Answer.Answer[]
+        {
+            new("a1", Answers.First, true),
+            new("a2", Answers.Second, true),
+            new("a3", Answers.Third, true)
+        };
+        var game = new GameObservable(new IQuestion[]
+        {
+            new SingleAnswerQuestion("q1", _answers1, questionImage),
+            new SingleAnswerQuestion("q2", allCorrectAnswers, questionImage)
+        });
+
+        var result = game.GetAllCorrectAnswers();
+
+        result.Should()!.HaveCount(2);
+        result[0].Should()!.Equal(Answers.Second);
+        result[1].Should()!.Equal(Answers.First, Answers.Second, Answers.Third);
+    }
 }

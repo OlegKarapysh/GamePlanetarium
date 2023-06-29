@@ -56,4 +56,61 @@ public class GameStatisticsTest
         _sut.QuestionsStatistics[questionNumber].FirstAnswerText.Should()!.Be(firstAnswerText);
         _sut.QuestionsStatistics[questionNumber].IncorrectAnswersCount.Should()!.Be(1);
     }
+
+    [Fact]
+    public void QuestionsAnsweredCount_ShouldCountOnlyCorrectlyAnsweredQuestions()
+    {
+        var wrongQ0 = new AnsweredQuestionInfo
+        {
+            QuestionNumber = 0,
+            FirstAnswer = new Answer.Answer("wrong0", Answers.First, false),
+            IsAnsweredCorrectly = false
+        };
+        var wrongQ1 = new AnsweredQuestionInfo
+        {
+            QuestionNumber = 1,
+            FirstAnswer = new Answer.Answer("wrong1", Answers.Second, false),
+            IsAnsweredCorrectly = false
+        };
+        var correctQ0 = new AnsweredQuestionInfo
+        {
+            QuestionNumber = 0,
+            FirstAnswer = new Answer.Answer("correct0", Answers.Third, true),
+            IsAnsweredCorrectly = true
+        };
+
+        _gameObservableMock.Raise(g => { g.TriedAnsweringQuestion += null!; }, wrongQ0);
+        _gameObservableMock.Raise(g => { g.TriedAnsweringQuestion += null!; }, wrongQ1);
+        var countBeforeCorrect = _sut.QuestionsAnsweredCount;
+        _gameObservableMock.Raise(g => { g.TriedAnsweringQuestion += null!; }, correctQ0);
+
+        countBeforeCorrect.Should()!.Be(0);
+        _sut.QuestionsStatistics.Count.Should()!.Be(2);
+        _sut.QuestionsStatistics[0].QuestionOrder.Should()!.Be(1);
+        _sut.QuestionsStatistics[1].QuestionOrder.Should()!.Be(2);
+        _sut.QuestionsAnsweredCount.Should()!.Be(1);
+    }
+
+    [Fact]
+    public void QuestionStatistics_ShouldNotIncrementIncorrectAnswers_AfterQuestionWasAnsweredCorrectly()
+    {
+        var correctInfo = new AnsweredQuestionInfo
+        {
+            QuestionNumber = 0,
+            FirstAnswer = new Answer.Answer("correct", Answers.First, true),
+            IsAnsweredCorrectly = true
+        };
+        var lateWrongInfo = new AnsweredQuestionInfo
+        {
+            QuestionNumber = 0,
+            FirstAnswer = new Answer.Answer("wrong", Answers.Second, false),
+            IsAnsweredCorrectly = false
+        };
+
+        _gameObservableMock.Raise(g => { g.TriedAnsweringQuestion += null!; }, correctInfo);
+        _gameObservableMock.Raise(g => { g.TriedAnsweringQuestion += null!; }, lateWrongInfo);
+
+        _sut.QuestionsAnsweredCount.Should()!.Be(1);
+        _sut.QuestionsStatistics[0].IncorrectAnswersCount.Should()!.Be(0);
+    }
 }
