@@ -28,6 +28,8 @@ public class GameStatisticsDataCollector
         {
             QuestionsStatistics.Add(questionNumber, new QuestionStatisticsData
             {
+                QuestionNumber = (byte)(questionNumber + 1),
+                LanguageCode = info.LanguageCode,
                 FirstAnswerText = info.FirstAnswer.Text,
                 QuestionOrder = (byte)(QuestionsStatistics.Count + 1)
             });

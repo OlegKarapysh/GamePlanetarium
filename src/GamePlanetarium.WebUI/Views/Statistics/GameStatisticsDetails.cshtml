@@ -20,6 +20,7 @@
                     @foreach (var questionStatistics in Model.QuestionsStatistics.OrderBy(q => q.QuestionOrder))
                     {
                         <li class="list-group-item">
+                            <h5>Питання №@questionStatistics.QuestionNumber (@questionStatistics.LanguageCode)</h5>
                             <h5>Кількість неправильних відповідей: @questionStatistics.IncorrectAnswersCount</h5>
                             <h5>Текст першої наданої відповіді: </h5>
                             <p>@questionStatistics.FirstAnswerText</p>
@@ -30,5 +31,3 @@
         </div>
     </div>
 </div>
-
-

@@ -1,4 +1,5 @@
-﻿using GamePlanetarium.Domain.Question;
+﻿using GamePlanetarium.Domain.Localization;
+using GamePlanetarium.Domain.Question;
 
 namespace GamePlanetarium.Domain.Game;
 
@@ -16,6 +17,13 @@ public abstract class ImageSeed
     {
         _baseDirectory = baseDirectory ?? AppContext.BaseDirectory;
     }
+
+    public static ImageSeed ForLanguage(GameLanguage language, string? baseDirectory = null) => language switch
+    {
+        GameLanguage.Uk => new ImageSeedUkr(baseDirectory),
+        GameLanguage.En => new ImageSeedEng(baseDirectory),
+        _ => throw new ArgumentOutOfRangeException(nameof(language))
+    };
 
     protected byte[] ConvertImageToBytes(string imagePath)
     {

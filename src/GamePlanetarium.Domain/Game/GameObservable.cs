@@ -1,4 +1,5 @@
 ﻿using GamePlanetarium.Domain.Answer;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Question;
 
 namespace GamePlanetarium.Domain.Game;
@@ -8,6 +9,8 @@ public sealed class GameObservable : Game, IGameObservable
     public const int QuestionsCount = 15;
     public event EventHandler? GameEnded;
     public event EventHandler<AnsweredQuestionInfo>? TriedAnsweringQuestion;
+
+    public GameLanguage CurrentLanguage { get; set; }
 
     public override bool IsGameEnded
     {
@@ -24,13 +27,10 @@ public sealed class GameObservable : Game, IGameObservable
 
     private bool _isGameEnded;
 
-    public GameObservable(IQuestion[] questions) : base(questions)
+    public GameObservable(IQuestion[] questions, GameLanguage initialLanguage = GameLanguage.Uk)
+        : base(questions)
     {
-        // TODO: make checks for game with the fixed number of questions.
-        // if (questions.Length != QuestionsCount)
-        // {
-        //     throw new ArgumentException($"Number of questions in game must be equal to {QuestionsCount}!");
-        // }
+        CurrentLanguage = initialLanguage;
     }
 
     public override bool TryAnswerQuestion(byte questionNumber, params Answers[] answerNumbers)
@@ -50,7 +50,8 @@ public sealed class GameObservable : Game, IGameObservable
         {
             QuestionNumber = questionNumber,
             FirstAnswer = answer,
-            IsAnsweredCorrectly = isCorrect
+            IsAnsweredCorrectly = isCorrect,
+            LanguageCode = CurrentLanguage.ToCode()
         });
     }
 }
