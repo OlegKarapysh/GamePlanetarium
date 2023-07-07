@@ -9,8 +9,10 @@ using GamePlanetarium.Commands;
 using GamePlanetarium.Components;
 using GamePlanetarium.Converters;
 using GamePlanetarium.Domain.Game;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Question;
 using GamePlanetarium.Domain.Statistics;
+using GamePlanetarium.Services;
 
 namespace GamePlanetarium.ViewModels;
 
@@ -18,67 +20,32 @@ public class MainWindowViewModel : ViewModelBase
 {
     public GameObservable Game { get; set; }
     public GameStatisticsDataCollector GameStatistics { get; set; }
-    public IGameFactory GameFactoryUkr { get; }
-    public IGameFactory GameFactoryEng { get; }
+    public IGameFactory GameFactory { get; }
+    public LocalizationService Localization { get; }
     public Mapper Mapper { get; }
-    public List<(BitmapImage BlackWhite, BitmapImage Colored)> BitmapImagesUkr { get; }
-    public List<(BitmapImage BlackWhite, BitmapImage Colored)> BitmapImagesEng { get; }
+    public IReadOnlyDictionary<GameLanguage, List<(BitmapImage BlackWhite, BitmapImage Colored)>> BitmapImagesByLanguage { get; }
+    public List<(BitmapImage BlackWhite, BitmapImage Colored)> CurrentBitmapImages =>
+        BitmapImagesByLanguage[Localization.CurrentLanguage];
     public ICommand ShowQuestionImageCommand { get; }
     public ICommand RestartGameCommand { get; }
     public ICommand ChangeLocalizationCommand { get; }
     public ObservableCollection<QuestionImageViewModel> QuestionImages { get; }
-    public bool IsUkrLocalization
-    {
-        get => _isUkrLocalization;
-        set
-        {
-            _isUkrLocalization = value;
-            GameTitle = value ? GameTitleUkr : GameTitleEng;
-            GameTitleCanvasOffset = value ? 0 : GameTitleEnglishOffset;
-            OnPropertyChanged();
-        }
-    }
-    public string GameTitle
-    {
-        get => _gameTitle;
-        set
-        {
-            _gameTitle = value;
-            OnPropertyChanged();
-        }
-    }
-    public int GameTitleCanvasOffset
-    {
-        get => _gameTitleCanvasOffset;
-        set
-        {
-            _gameTitleCanvasOffset = value;
-            OnPropertyChanged();
-        }
-    }
 
-    private const string GameTitleUkr = "ТЕСТ НА УВАЖНІСТЬ";
-    private const string GameTitleEng = "ATTENTION TEST";
-    private const int GameTitleEnglishOffset = 48;
-    private bool _isUkrLocalization = true;
-    private string _gameTitle = GameTitleUkr;
-    private int _gameTitleCanvasOffset;
     private readonly QuestionImageViewModel.QuestionImagePosition[] _questionImagePositions;
     private readonly Action<GameStatisticsDataCollector>? _saveGameStatistics;
 
     public MainWindowViewModel(
-        IGameFactory gameFactoryUkr,
-        IGameFactory gameFactoryEng,
+        IGameFactory gameFactory,
+        LocalizationService localization,
         Mapper mapper,
         Action<GameStatisticsDataCollector>? saveGameStatistics = null)
     {
-        GameFactoryEng = gameFactoryEng;
-        GameFactoryUkr = gameFactoryUkr;
-        GameFactoryEng.OnGameEnded = (_, _) => ShowVictoryWindow();
-        GameFactoryUkr.OnGameEnded = (_, _) => ShowVictoryWindow();
+        GameFactory = gameFactory;
+        Localization = localization;
+        GameFactory.OnGameEnded = (_, _) => ShowVictoryWindow();
         Mapper = mapper;
         _saveGameStatistics = saveGameStatistics;
-        Game = gameFactoryUkr.GetGameBySeed();
+        Game = gameFactory.GetGame(localization.CurrentLanguage);
         GameStatistics = new GameStatisticsDataCollector(Game);
         _questionImagePositions = new QuestionImageViewModel.QuestionImagePosition[]
         {
@@ -98,19 +65,15 @@ public class MainWindowViewModel : ViewModelBase
             new(550, 320, -9),
             new(470, 40, 18)
         };
-        BitmapImagesUkr = InitBitmapImages(gameFactoryUkr.QuestionImages);
-        BitmapImagesEng = InitBitmapImages(gameFactoryEng.QuestionImages);
+        BitmapImagesByLanguage = gameFactory.LocalizedContent.ToDictionary(
+            kvp => kvp.Key,
+            kvp => InitBitmapImages(kvp.Value.QuestionImages));
         QuestionImages = InitQuestionImageViewModels(
-            BitmapImagesUkr.Select(i => i.BlackWhite).ToArray(), _questionImagePositions);
+            CurrentBitmapImages.Select(i => i.BlackWhite).ToArray(), _questionImagePositions);
 
         ShowQuestionImageCommand = new ShowQuestionWindowCommand(this);
         RestartGameCommand = new RestartGameCommand(this);
         ChangeLocalizationCommand = new ChangeLocalizationCommand(this);
-    }
-
-    public void ChangeLocal()
-    {
-        IsUkrLocalization = !IsUkrLocalization;
     }
 
     public void SaveGameStatistics()
@@ -118,7 +81,7 @@ public class MainWindowViewModel : ViewModelBase
         _saveGameStatistics?.Invoke(GameStatistics);
     }
 
-    private List<(BitmapImage BlackWhite, BitmapImage Colored)> InitBitmapImages(QuestionImage[] imageSeed)
+    private static List<(BitmapImage BlackWhite, BitmapImage Colored)> InitBitmapImages(QuestionImage[] imageSeed)
     {
         var result = new List<(BitmapImage BlackWhite, BitmapImage Colored)>();
         foreach (var questionImage in imageSeed)
@@ -133,7 +96,7 @@ public class MainWindowViewModel : ViewModelBase
         return result;
     }
 
-    private ObservableCollection<QuestionImageViewModel> InitQuestionImageViewModels(
+    private static ObservableCollection<QuestionImageViewModel> InitQuestionImageViewModels(
         BitmapImage[] images, QuestionImageViewModel.QuestionImagePosition[] positions)
     {
         var result = new ObservableCollection<QuestionImageViewModel>();
@@ -146,5 +109,5 @@ public class MainWindowViewModel : ViewModelBase
     }
 
     private void ShowVictoryWindow() => new InfoWindow(new InfoWindowViewModel(
-        InfoWindowViewModel.MessageType.GameVictory, IsUkrLocalization)).ShowDialog();
+        InfoWindowViewModel.MessageType.GameVictory, Localization)).ShowDialog();
 }

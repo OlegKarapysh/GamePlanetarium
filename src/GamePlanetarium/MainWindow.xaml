@@ -74,18 +74,22 @@
         </Grid>
         
         <Canvas Grid.Row="2" Grid.Column="1">
-            <TextBlock x:Name="GameTitleTextBlock"
-                       Canvas.Left="{Binding GameTitleCanvasOffset}"
-                       Canvas.Top="{Binding GameTitleCanvasOffset}"
-                       FontFamily="{StaticResource BebasNeue}" 
-                       FontWeight="Bold"
-                       Foreground="White"
-                       FontSize="64"
-                       Text="{Binding GameTitle}">
-                <TextBlock.LayoutTransform>
-                    <RotateTransform Angle="-38"/>
-                </TextBlock.LayoutTransform>
-            </TextBlock>
+            <Grid Canvas.Left="0" Canvas.Top="0" Width="360" Height="300">
+                <TextBlock x:Name="GameTitleTextBlock"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           TextAlignment="Center"
+                           FontFamily="{StaticResource BebasNeue}" 
+                           FontWeight="Bold"
+                           Foreground="White"
+                           FontSize="64"
+                           RenderTransformOrigin="0.5,0.5"
+                           Text="{Binding Localization[GameTitle]}">
+                    <TextBlock.RenderTransform>
+                        <RotateTransform Angle="-38"/>
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+            </Grid>
         </Canvas>
         
         <ItemsControl Grid.Row="2" Grid.Column="1"

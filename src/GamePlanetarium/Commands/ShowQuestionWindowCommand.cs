@@ -24,13 +24,13 @@ public class ShowQuestionWindowCommand : ICommand
     {
         var image = (Image)parameter!;
         var imageNumber = (byte)image.Tag!;
-        new QuestionWindow(_mainWindow.Game, imageNumber, _mainWindow.IsUkrLocalization).ShowDialog();
+        new QuestionWindow(_mainWindow.Game, imageNumber, _mainWindow.Localization).ShowDialog();
         if (!_mainWindow.Game.Questions[imageNumber].IsAnswered)
         {
             return;
         }
-        var bitmapImages = _mainWindow.IsUkrLocalization ? _mainWindow.BitmapImagesUkr : _mainWindow.BitmapImagesEng;
-        _mainWindow.QuestionImages[imageNumber].ImageSource = bitmapImages[imageNumber].Colored;
+
+        _mainWindow.QuestionImages[imageNumber].ImageSource = _mainWindow.CurrentBitmapImages[imageNumber].Colored;
         _mainWindow.QuestionImages[imageNumber].IsEnabled = false;
     }
 }

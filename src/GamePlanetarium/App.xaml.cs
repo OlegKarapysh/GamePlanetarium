@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -11,9 +12,11 @@ using GamePlanetarium.Domain.Entities.GameData;
 using GamePlanetarium.Domain.Entities.Statistics;
 using GamePlanetarium.Domain.Game;
 using GamePlanetarium.Domain.GameSeeds;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Mappings;
 using GamePlanetarium.Domain.Question;
 using GamePlanetarium.Domain.Statistics;
+using GamePlanetarium.Services;
 using GamePlanetarium.ViewModels;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,9 +42,15 @@ public partial class App
 
         _connectionString = LoadConnectionString();
         _mapper = CreateConfiguredMapper();
-        var (gameFactoryUkr, gameFactoryEng) = TryLoadFactoriesFromDb() ?? CreateFallbackFactories();
+        var gameFactory = TryLoadFactoryFromDb() ?? GameFactory.CreateDefault();
+        var supportedLanguages = gameFactory.LocalizedContent.Keys.ToArray();
+        var initialLanguage = supportedLanguages.Contains(GameLanguage.Uk)
+            ? GameLanguage.Uk
+            : supportedLanguages[0];
+        var localization = new LocalizationService(initialLanguage, supportedLanguages);
+
         _mainWindowViewModel = new MainWindowViewModel(
-            gameFactoryUkr, gameFactoryEng, _mapper, TrySaveGameStatistics);
+            gameFactory, localization, _mapper, TrySaveGameStatistics);
         MainWindow = new MainWindow(_mainWindowViewModel);
         MainWindow.Show();
 
@@ -74,7 +83,7 @@ public partial class App
         return null;
     }
 
-    private Mapper CreateConfiguredMapper()
+    private static Mapper CreateConfiguredMapper()
     {
         return new Mapper(new MapperConfiguration(cfg =>
         {
@@ -86,7 +95,7 @@ public partial class App
         }));
     }
 
-    private (IGameFactory Ukr, IGameFactory Eng)? TryLoadFactoriesFromDb()
+    private IGameFactory? TryLoadFactoryFromDb()
     {
         if (string.IsNullOrWhiteSpace(_connectionString))
         {
@@ -99,7 +108,7 @@ public partial class App
             GameDbSeeder.EnsureSeeded(db, _mapper!);
             var (questionTextSeedUkr, questionImagesUkr, correctAnswersUkr) = GetGameSeedsFromDb(
                 db, q => q.QuestionNumber <= GameObservable.QuestionsCount && q.IsUkr);
-            var (questionTextSeedEng, questionImagesEng, correctAnswersEng) = GetGameSeedsFromDb(
+            var (questionTextSeedEng, questionImagesEng, _) = GetGameSeedsFromDb(
                 db, q => q.QuestionNumber <= GameObservable.QuestionsCount && !q.IsUkr);
             if (questionTextSeedUkr.Data.Length != GameObservable.QuestionsCount ||
                 questionTextSeedEng.Data.Length != GameObservable.QuestionsCount)
@@ -107,29 +116,17 @@ public partial class App
                 return null;
             }
 
-            return (
-                new GameFactory(questionTextSeedUkr, questionImagesUkr, correctAnswersUkr),
-                new GameFactory(questionTextSeedEng, questionImagesEng, correctAnswersEng)
-            );
+            var localizedContent = new Dictionary<GameLanguage, LocalizedGameContent>
+            {
+                [GameLanguage.Uk] = new(GameLanguage.Uk, questionTextSeedUkr, questionImagesUkr),
+                [GameLanguage.En] = new(GameLanguage.En, questionTextSeedEng, questionImagesEng)
+            };
+            return new GameFactory(localizedContent, correctAnswersUkr);
         }
         catch
         {
             return null;
         }
-    }
-
-    private static (IGameFactory Ukr, IGameFactory Eng) CreateFallbackFactories()
-    {
-        var correctAnswers = QuestionsSeed.DefaultCorrectAnswers;
-        var gameFactoryUkr = new GameFactory(
-            new QuestionTextSeed(new QuestionsSeedUkr().QuestionsText),
-            new ImageSeedUkr().QuestionImages,
-            correctAnswers);
-        var gameFactoryEng = new GameFactory(
-            new QuestionTextSeed(new QuestionsSeedEng().QuestionsText),
-            new ImageSeedEng().QuestionImages,
-            correctAnswers);
-        return (gameFactoryUkr, gameFactoryEng);
     }
 
     private (QuestionTextSeed, QuestionImage[], Answers[][]) GetGameSeedsFromDb(

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Linq;
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -34,36 +33,33 @@ public class RestartGameCommand : ICommand
 
         _isExecuting = true;
         CommandManager.InvalidateRequerySuggested();
-        _mainWindow.SaveGameStatistics();
         var progressBar = (ProgressBar)parameter!;
         var dispatcher = progressBar.Dispatcher;
         progressBar.Value = 0;
         progressBar.Visibility = Visibility.Visible;
+        var currentLanguage = _mainWindow.Localization.CurrentLanguage;
         var backgroundWorker = new BackgroundWorker { WorkerReportsProgress = true };
         backgroundWorker.DoWork += (sender, _) =>
         {
-            var currentProgressPercentage = 0;
-            var progressStep = (int)Math.Ceiling(100m / _mainWindow.QuestionImages.Count);
             var worker = (sender as BackgroundWorker)!;
-            worker.ReportProgress(currentProgressPercentage);
-            var bitmapImages = _mainWindow.IsUkrLocalization
-                ? _mainWindow.BitmapImagesUkr
-                : _mainWindow.BitmapImagesEng;
-            _mainWindow.Game = _mainWindow.IsUkrLocalization
-                ? _mainWindow.GameFactoryUkr.GetGameBySeed()
-                : _mainWindow.GameFactoryEng.GetGameBySeed();
-            _mainWindow.GameStatistics = new GameStatisticsDataCollector(_mainWindow.Game);
-            for (int i = 0; i < _mainWindow.QuestionImages.Count; i++)
+            worker.ReportProgress(15);
+            _mainWindow.SaveGameStatistics();
+            worker.ReportProgress(50);
+
+            var bitmapImages = _mainWindow.BitmapImagesByLanguage[currentLanguage];
+            var newGame = _mainWindow.GameFactory.GetGame(currentLanguage);
+            var newStatistics = new GameStatisticsDataCollector(newGame);
+            dispatcher.Invoke(() =>
             {
-                var index = i;
-                dispatcher.Invoke(() =>
+                _mainWindow.Game = newGame;
+                _mainWindow.GameStatistics = newStatistics;
+                for (int i = 0; i < _mainWindow.QuestionImages.Count; i++)
                 {
-                    _mainWindow.QuestionImages[index].ImageSource = bitmapImages[index].BlackWhite;
-                    _mainWindow.QuestionImages[index].IsEnabled = true;
-                });
-                worker.ReportProgress(Math.Min(100, currentProgressPercentage += progressStep));
-                Thread.Sleep(1);
-            }
+                    _mainWindow.QuestionImages[i].ImageSource = bitmapImages[i].BlackWhite;
+                    _mainWindow.QuestionImages[i].IsEnabled = true;
+                }
+            });
+            worker.ReportProgress(100);
         };
         backgroundWorker.ProgressChanged += (_, args) =>
         {

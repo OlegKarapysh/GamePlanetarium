@@ -24,9 +24,9 @@ public partial class MainWindow
 
     private void ChangeLocalizationImage_OnActivated(object sender, MouseButtonEventArgs e)
     {
-        if (_mainWindowViewModel.ChangeLocalizationCommand.CanExecute(WorkProgressBar))
+        if (_mainWindowViewModel.ChangeLocalizationCommand.CanExecute(null))
         {
-            _mainWindowViewModel.ChangeLocalizationCommand.Execute(WorkProgressBar);
+            _mainWindowViewModel.ChangeLocalizationCommand.Execute(null);
         }
     }
 
