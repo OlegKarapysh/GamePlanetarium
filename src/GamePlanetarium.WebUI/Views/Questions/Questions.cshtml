@@ -1,26 +1,25 @@
-﻿@model GamePlanetarium.Domain.Entities.GameData.QuestionEntity[]
+﻿@using GamePlanetarium.Domain.Localization
+@model GamePlanetarium.WebUI.Models.QuestionsListViewModel
 
 @{
     ViewBag.Title = "Питання гри";
     Layout = "_Layout";
+    var currentLangCode = Model.CurrentLanguage.ToCode();
 }
 
 <div class="container">
     <h2>@ViewBag.Title</h2>
-    
-    @if ((bool)ViewData["CurrentQuestionsLocalIsUkr"]!)
-    {
-        <h4><a class="btn btn-secondary btn-sm" asp-action="QuestionsEng">
-            Переглянути питання англійською мовою
-        </a></h4>
-    }
-    else
-    {
-        <h4><a class="btn btn-secondary btn-sm" asp-action="QuestionsUkr">
-            Переглянути питання українською мовою
-        </a></h4>
-    }
-    
+
+    <div class="mb-3">
+        @foreach (var language in Model.AvailableLanguages)
+        {
+            var buttonClass = language == Model.CurrentLanguage ? "btn-primary" : "btn-outline-secondary";
+            <a class="btn @buttonClass btn-sm me-1" asp-action="Index" asp-route-lang="@language.ToCode()">
+                @language.ToDisplayName()
+            </a>
+        }
+    </div>
+
     <table class="table table-striped">
         <thead>
         <tr>
@@ -30,13 +29,18 @@
         </tr>
         </thead>
         <tbody>
-        @foreach (var question in Model) {
+        @foreach (var question in Model.Questions)
+        {
+            var translation = question.Translations.FirstOrDefault(t => t.LanguageCode == currentLangCode)
+                              ?? question.Translations.First();
             <tr>
                 <td class="text-center">@question.QuestionNumber</td>
-                <td>@TrimQuestionText(question.QuestionText)</td>
+                <td>@TrimQuestionText(translation.QuestionText)</td>
                 <td>
-                    <a class="btn btn-primary btn-sm" asp-action="DetailsQuestion" asp-route-id="@question.Id">Детальніше</a>
-                    <a class="btn btn-info btn-sm" asp-action="EditQuestion" asp-route-qid="@question.Id">Редагувати</a>
+                    <a class="btn btn-primary btn-sm" asp-action="DetailsQuestion"
+                       asp-route-id="@question.Id" asp-route-lang="@currentLangCode">Детальніше</a>
+                    <a class="btn btn-info btn-sm" asp-action="EditQuestion"
+                       asp-route-qid="@question.Id">Редагувати</a>
                 </td>
             </tr>
         }

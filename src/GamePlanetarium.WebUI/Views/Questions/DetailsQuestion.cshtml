@@ -1,40 +1,57 @@
-﻿@model GamePlanetarium.Domain.Entities.GameData.QuestionEntity
+﻿@using GamePlanetarium.Domain.Localization
+@model GamePlanetarium.Domain.Entities.GameData.QuestionEntity
 
 @{
     ViewBag.Title = "Деталі питання";
     Layout = "_Layout";
+    var selectedLanguage = ViewData["SelectedLanguage"] is GameLanguage lang ? lang : GameLanguage.Uk;
+    var selectedLangCode = selectedLanguage.ToCode();
+    var translation = Model.Translations.FirstOrDefault(t => t.LanguageCode == selectedLangCode)
+                      ?? Model.Translations.First();
 }
 
 <h2>@ViewBag.Title</h2>
 
-<h4><a class="btn btn-secondary btn-sm" asp-action="EditQuestion" asp-route-qid="@Model.Id">
-            Редагувати це питання
-        </a></h4>
+<div class="mb-3">
+    <a class="btn btn-secondary btn-sm me-2" asp-action="EditQuestion" asp-route-qid="@Model.Id">
+        Редагувати це питання
+    </a>
+    @foreach (var language in Enum.GetValues<GameLanguage>())
+    {
+        var buttonClass = language == selectedLanguage ? "btn-primary" : "btn-outline-secondary";
+        <a class="btn @buttonClass btn-sm me-1" asp-action="DetailsQuestion"
+           asp-route-id="@Model.Id" asp-route-lang="@language.ToCode()">
+            @language.ToDisplayName()
+        </a>
+    }
+</div>
 
 <div class="container mt-4 mb-4">
     <div class="card">
         <div class="card-body">
-            <h4 class="card-title">Номер питання: @Model.QuestionNumber</h4>
-            <p class="card-text"><strong>Текст питання: </strong>@Model.QuestionText</p>
-            
+            <h4 class="card-title">Номер питання: @Model.QuestionNumber (@selectedLanguage.ToDisplayName())</h4>
+            <p class="card-text"><strong>Текст питання: </strong>@translation.QuestionText</p>
+
             <div class="row justify-content-center mt-4 mb-4">
                 <h4 class="text-center">Чорно-біла картинка та кольорова картинка питання:</h4>
                 <div class="col-md-6">
-                    <img class="img-fluid" src="@GetImageSource(Model.QuestionImage.BlackWhiteImageSource)" alt="Чорно-біла картинка питання">
+                    <img class="img-fluid" src="@GetImageSource(translation.QuestionImage.BlackWhiteImageSource)" alt="Чорно-біла картинка питання">
                 </div>
                 <div class="col-md-6">
-                    <img class="img-fluid" src="@GetImageSource(Model.QuestionImage.ColoredImageSource)" alt="Кольорова картинка питання">
+                    <img class="img-fluid" src="@GetImageSource(translation.QuestionImage.ColoredImageSource)" alt="Кольорова картинка питання">
                 </div>
             </div>
-            
+
             <div class="mt-4">
                 <h4>Відповіді:</h4>
                 <ul class="list-group">
                     @foreach (var answer in Model.Answers.OrderBy(a => a.AnswerOrder))
                     {
+                        var answerTranslation = answer.Translations.FirstOrDefault(t => t.LanguageCode == selectedLangCode)
+                                                ?? answer.Translations.First();
                         <li class="list-group-item">
                             <h5>@AnswerOrderInWords(answer.AnswerOrder) (@IsCorrectInWords(answer.IsCorrect))</h5>
-                            <p><strong>Текст відповіді: </strong>@answer.AnswerText</p>
+                            <p><strong>Текст відповіді: </strong>@answerTranslation.AnswerText</p>
                         </li>
                     }
                 </ul>
@@ -42,7 +59,6 @@
         </div>
     </div>
 </div>
-
 
 @functions
 {
@@ -54,6 +70,5 @@
         1 => "Друга відповідь",
         2 => "Третя відповідь",
         _ => string.Empty
-        };
+    };
 }
-

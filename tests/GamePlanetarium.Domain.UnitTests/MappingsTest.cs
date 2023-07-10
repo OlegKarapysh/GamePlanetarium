@@ -3,6 +3,7 @@ using GamePlanetarium.Domain.Answer;
 using GamePlanetarium.Domain.Entities.GameData;
 using GamePlanetarium.Domain.Entities.Statistics;
 using GamePlanetarium.Domain.Game;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Mappings;
 using GamePlanetarium.Domain.Question;
 using GamePlanetarium.Domain.Statistics;
@@ -28,26 +29,31 @@ public class MappingsTest
     [Fact]
     public void QuestionStatisticsProfile_ShouldMapQuestionStatisticsData_ToQuestionStatisticsDataEntity()
     {
-        // Assign.
+        const byte questionNumber = 3;
         const byte questionOrder = 1;
         const byte incorrectAnswerCount = 0;
         const string firstAnswerText = "firstAnswer";
+        var languageCode = GameLanguage.En.ToCode();
         var questionStatistics = new QuestionStatisticsData
         {
+            QuestionNumber = questionNumber,
+            LanguageCode = languageCode,
             QuestionOrder = questionOrder,
             FirstAnswerText = firstAnswerText
         };
-        
-        // Act.
+
         var mappedEntity = _mapper.Map<QuestionStatisticsDataEntity>(questionStatistics)!;
         var reverseMapping = _mapper.Map<QuestionStatisticsData>(mappedEntity)!;
-        
-        // Assert.
+
         mappedEntity.Should()!.BeOfType<QuestionStatisticsDataEntity>();
+        mappedEntity.QuestionNumber.Should()!.Be(questionNumber);
+        mappedEntity.LanguageCode.Should()!.Be(languageCode);
         mappedEntity.QuestionOrder.Should()!.Be(questionOrder);
         mappedEntity.IncorrectAnswersCount.Should()!.Be(incorrectAnswerCount);
         mappedEntity.FirstAnswerText.Should()!.Be(firstAnswerText);
         reverseMapping.Should()!.BeOfType<QuestionStatisticsData>();
+        reverseMapping.QuestionNumber.Should()!.Be(questionNumber);
+        reverseMapping.LanguageCode.Should()!.Be(languageCode);
         reverseMapping.QuestionOrder.Should()!.Be(questionOrder);
         reverseMapping.IncorrectAnswersCount.Should()!.Be(incorrectAnswerCount);
         reverseMapping.FirstAnswerText.Should()!.Be(firstAnswerText);
@@ -56,7 +62,6 @@ public class MappingsTest
     [Fact]
     public void GameStatisticsProfile_ShouldMapGameStatisticsDataCollector_ToGameStatisticsDataEntity()
     {
-        // Assign.
         var questionImage = new QuestionImage("QuestionImage1", new byte[] { 1, 2 }, new byte[] { 2, 1 });
         var answers1 = new Answer.Answer[]
         {
@@ -78,11 +83,9 @@ public class MappingsTest
         var game = new GameObservable(questions);
         var gameStatistics = new GameStatisticsDataCollector(game);
         game.TryAnswerQuestion(0, Answers.Second);
-        
-        // Act.
+
         var mappedEntity = _mapper.Map<GameStatisticsDataEntity>(gameStatistics)!;
-        
-        // Assert.
+
         mappedEntity.Should()!.BeOfType<GameStatisticsDataEntity>();
         mappedEntity.DateStamp.Should()!.Be(DateOnly.FromDateTime(DateTime.Today));
         mappedEntity.IsGameEnded.Should()!.BeFalse();
@@ -93,14 +96,11 @@ public class MappingsTest
     [Fact]
     public void QuestionImageProfile_ShouldMapQuestionImage_ToQuestionImageEntity()
     {
-        // Assign.
         var questionImage = new QuestionImage("QuestionImage1", new byte[] { 1, 2 }, new byte[] { 2, 1 });
-        
-        // Act.
+
         var mappedEntity = _mapper.Map<QuestionImageEntity>(questionImage)!;
         var reverseMapping = _mapper.Map<QuestionImage>(mappedEntity)!;
-        
-        // Assert.
+
         mappedEntity.Should()!.BeOfType<QuestionImageEntity>();
         mappedEntity.ImageName.Should()!.Be(questionImage.ImageName);
         mappedEntity.HashCode.Should()!.Be(questionImage.GetHashCode());
@@ -119,18 +119,15 @@ public class MappingsTest
     [InlineData("Abc1", 2, true)]
     public void AnswerProfile_ShouldMapAnswer_ToAnswerEntity(string text, int order, bool isCorrect)
     {
-        // Assign.
         var answer = new Answer.Answer(text, (Answers)order, isCorrect);
-        
-        // Act.
+
         var mappedEntity = _mapper.Map<AnswerEntity>(answer)!;
         var reverseMapping = _mapper.Map<Answer.Answer>(mappedEntity)!;
-        
-        // Assert.
+
         mappedEntity.Should()!.BeOfType<AnswerEntity>();
-        mappedEntity.AnswerText.Should()!.Be(answer.Text);
         mappedEntity.IsCorrect.Should()!.Be(answer.IsCorrect);
         mappedEntity.AnswerOrder.Should()!.Be((int)answer.Number);
+        mappedEntity.Translations.Should()!.ContainSingle(t => t.AnswerText == answer.Text);
         reverseMapping.Should()!.BeOfType<Answer.Answer>();
         reverseMapping.Text.Should()!.Be(answer.Text);
         reverseMapping.IsCorrect.Should()!.Be(answer.IsCorrect);
@@ -140,7 +137,6 @@ public class MappingsTest
     [Fact]
     public void QuestionProfile_ShouldMapQuestion_ToQuestionEntity()
     {
-        // Assign.
         var questionImage = new QuestionImage("QuestionImage1", new byte[] { 1, 2 }, new byte[] { 2, 1 });
         var answers1 = new Answer.Answer[]
         {
@@ -149,16 +145,14 @@ public class MappingsTest
             new("answer3", Answers.Third, false)
         };
         var question = new SingleAnswerQuestion("question1", answers1, questionImage);
-        
-        // Act.
+
         var mappedEntity = _mapper.Map<QuestionEntity>(question)!;
         var reverseMapping = _mapper.Map<SingleAnswerQuestion>(mappedEntity)!;
-        
-        // Assert.
+
         mappedEntity.Should()!.BeOfType<QuestionEntity>();
-        mappedEntity.QuestionText.Should()!.Be(question.Text);
+        mappedEntity.Translations.Should()!.ContainSingle(t => t.QuestionText == question.Text);
         mappedEntity.Answers.Should()!.HaveCount(answers1.Length);
-        mappedEntity.QuestionImage.Should()!.NotBeNull()!.And.BeOfType<QuestionImageEntity>();
+        mappedEntity.Translations.First().QuestionImage.Should()!.NotBeNull()!.And.BeOfType<QuestionImageEntity>();
         reverseMapping.Should()!.BeOfType<SingleAnswerQuestion>();
         reverseMapping.Text.Should()!.Be(question.Text);
         reverseMapping.Answers.Should()!.HaveCount(answers1.Length);
@@ -172,21 +166,55 @@ public class MappingsTest
         {
             Id = 1,
             QuestionNumber = 1,
-            QuestionText = "question1",
-            IsUkr = true,
-            QuestionImage = new QuestionImageEntity
+            Translations = new QuestionTranslationEntity[]
             {
-                Id = 1,
-                ImageName = "1.png",
-                BlackWhiteImageSource = new byte[] { 1, 2 },
-                ColoredImageSource = new byte[] { 3, 4 },
-                HashCode = 123
+                new()
+                {
+                    Id = 1,
+                    LanguageCode = GameLanguage.Uk.ToCode(),
+                    QuestionText = "question1",
+                    QuestionImage = new QuestionImageEntity
+                    {
+                        Id = 1,
+                        ImageName = "1.png",
+                        BlackWhiteImageSource = new byte[] { 1, 2 },
+                        ColoredImageSource = new byte[] { 3, 4 },
+                        HashCode = 123
+                    }
+                }
             },
             Answers = new AnswerEntity[]
             {
-                new() { Id = 3, AnswerOrder = 2, AnswerText = "third", IsCorrect = false },
-                new() { Id = 1, AnswerOrder = 0, AnswerText = "first", IsCorrect = true },
-                new() { Id = 2, AnswerOrder = 1, AnswerText = "second", IsCorrect = false }
+                new()
+                {
+                    Id = 3,
+                    AnswerOrder = 2,
+                    IsCorrect = false,
+                    Translations = new AnswerTranslationEntity[]
+                    {
+                        new() { LanguageCode = GameLanguage.Uk.ToCode(), AnswerText = "third" }
+                    }
+                },
+                new()
+                {
+                    Id = 1,
+                    AnswerOrder = 0,
+                    IsCorrect = true,
+                    Translations = new AnswerTranslationEntity[]
+                    {
+                        new() { LanguageCode = GameLanguage.Uk.ToCode(), AnswerText = "first" }
+                    }
+                },
+                new()
+                {
+                    Id = 2,
+                    AnswerOrder = 1,
+                    IsCorrect = false,
+                    Translations = new AnswerTranslationEntity[]
+                    {
+                        new() { LanguageCode = GameLanguage.Uk.ToCode(), AnswerText = "second" }
+                    }
+                }
             }
         };
 
@@ -198,5 +226,84 @@ public class MappingsTest
         mapped.Answers[1].Text.Should()!.Be("second");
         mapped.Answers[2].Number.Should()!.Be(Answers.Third);
         mapped.Answers[2].Text.Should()!.Be("third");
+    }
+
+    [Fact]
+    public void QuestionProfile_ShouldMapRequestedLanguageTranslation_WhenMultipleLanguagesExist()
+    {
+        var ukImage = new QuestionImageEntity
+        {
+            Id = 1,
+            ImageName = "1.png",
+            BlackWhiteImageSource = new byte[] { 1 },
+            ColoredImageSource = new byte[] { 2 },
+            HashCode = 11
+        };
+        var enImage = new QuestionImageEntity
+        {
+            Id = 2,
+            ImageName = "1-en.png",
+            BlackWhiteImageSource = new byte[] { 3 },
+            ColoredImageSource = new byte[] { 4 },
+            HashCode = 22
+        };
+        var entity = new QuestionEntity
+        {
+            Id = 1,
+            QuestionNumber = 1,
+            Translations = new QuestionTranslationEntity[]
+            {
+                new() { LanguageCode = GameLanguage.Uk.ToCode(), QuestionText = "Питання", QuestionImage = ukImage },
+                new() { LanguageCode = GameLanguage.En.ToCode(), QuestionText = "Question", QuestionImage = enImage }
+            },
+            Answers = new AnswerEntity[]
+            {
+                new()
+                {
+                    AnswerOrder = 0,
+                    IsCorrect = false,
+                    Translations = new AnswerTranslationEntity[]
+                    {
+                        new() { LanguageCode = GameLanguage.Uk.ToCode(), AnswerText = "А" },
+                        new() { LanguageCode = GameLanguage.En.ToCode(), AnswerText = "A" }
+                    }
+                },
+                new()
+                {
+                    AnswerOrder = 1,
+                    IsCorrect = true,
+                    Translations = new AnswerTranslationEntity[]
+                    {
+                        new() { LanguageCode = GameLanguage.Uk.ToCode(), AnswerText = "Б" },
+                        new() { LanguageCode = GameLanguage.En.ToCode(), AnswerText = "B" }
+                    }
+                },
+                new()
+                {
+                    AnswerOrder = 2,
+                    IsCorrect = false,
+                    Translations = new AnswerTranslationEntity[]
+                    {
+                        new() { LanguageCode = GameLanguage.Uk.ToCode(), AnswerText = "В" },
+                        new() { LanguageCode = GameLanguage.En.ToCode(), AnswerText = "C" }
+                    }
+                }
+            }
+        };
+
+        var mappedUk = _mapper.Map<SingleAnswerQuestion>(
+            entity, opt => opt.Items[AnswerProfile.LanguageCodeContextKey] = GameLanguage.Uk.ToCode())!;
+        var mappedEn = _mapper.Map<SingleAnswerQuestion>(
+            entity, opt => opt.Items[AnswerProfile.LanguageCodeContextKey] = GameLanguage.En.ToCode())!;
+
+        mappedUk.Text.Should()!.Be("Питання");
+        mappedUk.QuestionImage.ImageName.Should()!.Be("1.png");
+        mappedUk.Answers.Select(a => a.Text).Should()!.Equal("А", "Б", "В");
+        mappedUk.Answers[1].IsCorrect.Should()!.BeTrue();
+
+        mappedEn.Text.Should()!.Be("Question");
+        mappedEn.QuestionImage.ImageName.Should()!.Be("1-en.png");
+        mappedEn.Answers.Select(a => a.Text).Should()!.Equal("A", "B", "C");
+        mappedEn.Answers[1].IsCorrect.Should()!.BeTrue();
     }
 }

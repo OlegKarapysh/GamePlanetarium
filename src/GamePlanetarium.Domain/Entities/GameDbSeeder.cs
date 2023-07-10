@@ -1,17 +1,17 @@
-using AutoMapper;
+using GamePlanetarium.Domain.Answer;
 using GamePlanetarium.Domain.Entities.GameData;
 using GamePlanetarium.Domain.Game;
 using GamePlanetarium.Domain.GameSeeds;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Question;
 
 namespace GamePlanetarium.Domain.Entities;
 
 public static class GameDbSeeder
 {
-    public static void EnsureSeeded(GameDb db, IMapper mapper, string? imagesBaseDirectory = null)
+    public static void EnsureSeeded(GameDb db, string? imagesBaseDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(db);
-        ArgumentNullException.ThrowIfNull(mapper);
 
         db.Database.EnsureCreated();
         if (db.Questions.Any())
@@ -19,29 +19,80 @@ public static class GameDbSeeder
             return;
         }
 
-        var correctAnswers = QuestionsSeed.DefaultCorrectAnswers;
-        var factoryUkr = new GameFactory(
-            new QuestionTextSeed(new QuestionsSeedUkr().QuestionsText),
-            new ImageSeedUkr(imagesBaseDirectory).QuestionImages,
-            correctAnswers);
-        var factoryEng = new GameFactory(
-            new QuestionTextSeed(new QuestionsSeedEng().QuestionsText),
-            new ImageSeedEng(imagesBaseDirectory).QuestionImages,
-            correctAnswers);
-
-        SeedQuestions(db, mapper, factoryUkr.GetGameBySeed().Questions, isUkr: true);
-        SeedQuestions(db, mapper, factoryEng.GetGameBySeed().Questions, isUkr: false);
+        var defaultFactory = GameFactory.CreateDefault(imagesBaseDirectory);
+        var entities = CreateSeedEntities(defaultFactory.LocalizedContent, defaultFactory.CorrectAnswers);
+        db.Questions.AddRange(entities);
         db.SaveChanges();
     }
 
-    private static void SeedQuestions(GameDb db, IMapper mapper, IQuestion[] questions, bool isUkr)
+    public static QuestionEntity[] CreateSeedEntities(
+        IReadOnlyDictionary<GameLanguage, LocalizedGameContent> localizedContent,
+        Answers[][] correctAnswers)
     {
-        for (int i = 0; i < questions.Length; i++)
+        ArgumentNullException.ThrowIfNull(localizedContent);
+        ArgumentNullException.ThrowIfNull(correctAnswers);
+
+        var imageCache = new Dictionary<QuestionImage, QuestionImageEntity>();
+        var questions = new QuestionEntity[GameObservable.QuestionsCount];
+
+        for (int i = 0; i < GameObservable.QuestionsCount; i++)
         {
-            var questionEntity = mapper.Map<QuestionEntity>((SingleAnswerQuestion)questions[i]);
-            questionEntity.QuestionNumber = i + 1;
-            questionEntity.IsUkr = isUkr;
-            db.Questions.Add(questionEntity);
+            var questionEntity = new QuestionEntity
+            {
+                QuestionNumber = i + 1
+            };
+
+            var answers = new AnswerEntity[Question.Question.AnswersCount];
+            for (int j = 0; j < Question.Question.AnswersCount; j++)
+            {
+                var answerOrder = (Answers)j;
+                answers[j] = new AnswerEntity
+                {
+                    AnswerOrder = j,
+                    IsCorrect = correctAnswers[i].Contains(answerOrder),
+                    Question = questionEntity
+                };
+                questionEntity.Answers.Add(answers[j]);
+            }
+
+            foreach (var (language, content) in localizedContent)
+            {
+                var languageCode = language.ToCode();
+                var questionImage = content.QuestionImages[i];
+                if (!imageCache.TryGetValue(questionImage, out var imageEntity))
+                {
+                    imageEntity = new QuestionImageEntity
+                    {
+                        ImageName = questionImage.ImageName,
+                        HashCode = questionImage.GetHashCode(),
+                        BlackWhiteImageSource = questionImage.BlackWhiteImageSource,
+                        ColoredImageSource = questionImage.ColoredImageSource
+                    };
+                    imageCache[questionImage] = imageEntity;
+                }
+
+                questionEntity.Translations.Add(new QuestionTranslationEntity
+                {
+                    LanguageCode = languageCode,
+                    QuestionText = content.QuestionTextSeed.Data[i].QuestionText,
+                    Question = questionEntity,
+                    QuestionImage = imageEntity
+                });
+
+                for (int j = 0; j < Question.Question.AnswersCount; j++)
+                {
+                    answers[j].Translations.Add(new AnswerTranslationEntity
+                    {
+                        LanguageCode = languageCode,
+                        AnswerText = content.QuestionTextSeed.Data[i].AnswersText[j],
+                        Answer = answers[j]
+                    });
+                }
+            }
+
+            questions[i] = questionEntity;
         }
+
+        return questions;
     }
 }

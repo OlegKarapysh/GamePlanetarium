@@ -14,6 +14,6 @@ public class QuestionImageEntity
     public byte[] BlackWhiteImageSource { get; set; } = null!;
     [Required]
     public byte[] ColoredImageSource { get; set; } = null!;
-    
-    public QuestionEntity Question { get; set; } = null!;
+
+    public ICollection<QuestionTranslationEntity> QuestionTranslations { get; set; } = new List<QuestionTranslationEntity>();
 }

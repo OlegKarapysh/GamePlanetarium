@@ -1,6 +1,9 @@
 ﻿using GamePlanetarium.Domain.Answer;
 using GamePlanetarium.Domain.Entities;
+using GamePlanetarium.Domain.Entities.GameData;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Question;
+using GamePlanetarium.WebUI.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,30 +18,29 @@ public class QuestionsController : Controller
     public QuestionsController(GameDb db) => _db = db;
 
     [HttpGet]
-    public async Task<IActionResult> QuestionsUkr()
+    public async Task<IActionResult> Index(string? lang = null)
     {
-        ViewData["CurrentQuestionsLocalIsUkr"] = true;
-        return View("Questions", await _db.Questions
-                                          .Where(q => q.IsUkr)
-                                          .OrderBy(q => q.QuestionNumber)
-                                          .ToArrayAsync());
-    }
+        var currentLanguage = GameLanguageExtensions.ParseCode(lang);
+        var questions = await _db.Questions
+                                 .Include(q => q.Translations)
+                                 .OrderBy(q => q.QuestionNumber)
+                                 .ToArrayAsync();
 
-    [HttpGet]
-    public async Task<IActionResult> QuestionsEng()
-    {
-        ViewData["CurrentQuestionsLocalIsUkr"] = false;
-        return View("Questions", await _db.Questions
-                                          .Where(q => !q.IsUkr)
-                                          .OrderBy(q => q.QuestionNumber)
-                                          .ToArrayAsync());
+        var viewModel = new QuestionsListViewModel
+        {
+            CurrentLanguage = currentLanguage,
+            AvailableLanguages = Enum.GetValues<GameLanguage>(),
+            Questions = questions
+        };
+        return View("Questions", viewModel);
     }
 
     [HttpGet]
     public async Task<IActionResult> EditQuestion(int qid)
     {
         var question = await _db.Questions
-                                .Include(q => q.Answers).Include(q => q.QuestionImage)
+                                .Include(q => q.Translations).ThenInclude(t => t.QuestionImage)
+                                .Include(q => q.Answers).ThenInclude(a => a.Translations)
                                 .FirstOrDefaultAsync(q => q.Id == qid);
         if (question is null)
         {
@@ -63,7 +65,10 @@ public class QuestionsController : Controller
         }
 
         var existingQuestion = await _db.Questions
-                                        .Include(q => q.Answers).Include(q => q.QuestionImage)
+                                        .Include(q => q.Translations)
+                                            .ThenInclude(t => t.QuestionImage)
+                                                .ThenInclude(i => i.QuestionTranslations)
+                                        .Include(q => q.Answers).ThenInclude(a => a.Translations)
                                         .FirstOrDefaultAsync(q => q.Id == id);
         if (existingQuestion is null)
         {
@@ -74,78 +79,105 @@ public class QuestionsController : Controller
             });
         }
 
-        var questionText = (form["QuestionText"].ToString() ?? string.Empty).Trim();
-        if (questionText.Length < MinTextLength || questionText.Length > MaxTextLength)
-        {
-            return Json(new
-            {
-                success = false,
-                errorMessage = "Довжина питання повинна бути від 2 до 1024 символів!"
-            });
-        }
-
         var answerCount = Enum.GetValues(typeof(Answers)).Length;
-        if (!int.TryParse(form["CorrectAnswer"], out var correctAnswerNumber) ||
-            correctAnswerNumber < 0 || correctAnswerNumber >= answerCount)
+        var correctAnswerOrders = new HashSet<int>();
+        foreach (var rawValue in form["CorrectAnswers"])
+        {
+            if (int.TryParse(rawValue, out var order) && order >= 0 && order < answerCount)
+            {
+                correctAnswerOrders.Add(order);
+            }
+        }
+        if (correctAnswerOrders.Count == 0)
         {
             return Json(new
             {
                 success = false,
-                errorMessage = "Оберіть правильну відповідь!"
+                errorMessage = "Оберіть принаймні одну правильну відповідь!"
             });
         }
 
-        var orderedAnswers = existingQuestion.Answers.OrderBy(a => a.AnswerOrder).ToArray();
-        var updatedAnswerTexts = new string[answerCount];
-        for (int i = 0; i < answerCount; i++)
+        var languages = Enum.GetValues<GameLanguage>();
+        var pendingUpdates = new Dictionary<GameLanguage, (string QuestionText, string[] AnswerTexts, byte[]? BlackWhite, byte[]? Colored)>();
+
+        foreach (var language in languages)
         {
-            var answerText = (form[$"Answers[{i}].AnswerText"].ToString() ?? string.Empty).Trim();
-            if (answerText.Length < MinTextLength || answerText.Length > MaxTextLength)
+            var langCode = language.ToCode();
+            var questionText = (form[$"Translations[{langCode}].QuestionText"].ToString() ?? string.Empty).Trim();
+            if (questionText.Length < MinTextLength || questionText.Length > MaxTextLength)
             {
                 return Json(new
                 {
                     success = false,
-                    errorMessage = "Довжина кожної відповіді повинна бути від 2 до 1024 символів!"
+                    errorMessage = $"Довжина питання ({language.ToDisplayName()}) повинна бути від 2 до 1024 символів!"
                 });
             }
-            updatedAnswerTexts[i] = answerText;
-        }
 
-        var blackWhiteImage = form.Files["blackWhiteImage"];
-        var coloredImage = form.Files["coloredImage"];
-        var (blackWhiteValid, blackWhiteBytes) = await TryReadOptionalPngAsync(blackWhiteImage);
-        var (coloredValid, coloredBytes) = await TryReadOptionalPngAsync(coloredImage);
-        if (!blackWhiteValid || !coloredValid)
-        {
-            return Json(new
+            var answerTexts = new string[answerCount];
+            for (int i = 0; i < answerCount; i++)
             {
-                success = false,
-                errorMessage = "Картинки питання повинні бути валідними файлами у форматі png!"
-            });
+                var answerText = (form[$"Answers[{i}].Translations[{langCode}]"].ToString() ?? string.Empty).Trim();
+                if (answerText.Length < MinTextLength || answerText.Length > MaxTextLength)
+                {
+                    return Json(new
+                    {
+                        success = false,
+                        errorMessage = $"Довжина кожної відповіді ({language.ToDisplayName()}) повинна бути від 2 до 1024 символів!"
+                    });
+                }
+                answerTexts[i] = answerText;
+            }
+
+            var (blackWhiteValid, blackWhiteBytes) = await TryReadOptionalPngAsync(form.Files[$"blackWhiteImage_{langCode}"]);
+            var (coloredValid, coloredBytes) = await TryReadOptionalPngAsync(form.Files[$"coloredImage_{langCode}"]);
+            if (!blackWhiteValid || !coloredValid)
+            {
+                return Json(new
+                {
+                    success = false,
+                    errorMessage = $"Картинки питання ({language.ToDisplayName()}) повинні бути валідними файлами у форматі png!"
+                });
+            }
+
+            pendingUpdates[language] = (questionText, answerTexts, blackWhiteBytes, coloredBytes);
         }
 
-        existingQuestion.QuestionText = questionText;
+        var orderedAnswers = existingQuestion.Answers.OrderBy(a => a.AnswerOrder).ToArray();
         for (int i = 0; i < orderedAnswers.Length && i < answerCount; i++)
         {
-            orderedAnswers[i].AnswerText = updatedAnswerTexts[i];
-            orderedAnswers[i].IsCorrect = orderedAnswers[i].AnswerOrder == correctAnswerNumber;
+            orderedAnswers[i].IsCorrect = correctAnswerOrders.Contains(orderedAnswers[i].AnswerOrder);
         }
 
-        if (blackWhiteBytes is not null)
+        foreach (var (language, update) in pendingUpdates)
         {
-            existingQuestion.QuestionImage.BlackWhiteImageSource = blackWhiteBytes;
-        }
-        if (coloredBytes is not null)
-        {
-            existingQuestion.QuestionImage.ColoredImageSource = coloredBytes;
-        }
-        if (blackWhiteBytes is not null || coloredBytes is not null)
-        {
-            var updatedImage = new QuestionImage(
-                existingQuestion.QuestionImage.ImageName,
-                existingQuestion.QuestionImage.BlackWhiteImageSource,
-                existingQuestion.QuestionImage.ColoredImageSource);
-            existingQuestion.QuestionImage.HashCode = updatedImage.GetHashCode();
+            var langCode = language.ToCode();
+            var questionTranslation = existingQuestion.Translations.FirstOrDefault(t => t.LanguageCode == langCode);
+            if (questionTranslation is not null)
+            {
+                questionTranslation.QuestionText = update.QuestionText;
+                if (update.BlackWhite is not null || update.Colored is not null)
+                {
+                    ApplyImageUpdate(questionTranslation, langCode, update.BlackWhite, update.Colored);
+                }
+            }
+
+            for (int i = 0; i < orderedAnswers.Length && i < answerCount; i++)
+            {
+                var answerTranslation = orderedAnswers[i].Translations.FirstOrDefault(t => t.LanguageCode == langCode);
+                if (answerTranslation is not null)
+                {
+                    answerTranslation.AnswerText = update.AnswerTexts[i];
+                }
+                else
+                {
+                    orderedAnswers[i].Translations.Add(new AnswerTranslationEntity
+                    {
+                        AnswerId = orderedAnswers[i].Id,
+                        LanguageCode = langCode,
+                        AnswerText = update.AnswerTexts[i]
+                    });
+                }
+            }
         }
 
         await _db.SaveChangesAsync();
@@ -157,10 +189,11 @@ public class QuestionsController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> DetailsQuestion(int id)
+    public async Task<IActionResult> DetailsQuestion(int id, string? lang = null)
     {
         var requestedQuestion = await _db.Questions
-                                         .Include(q => q.QuestionImage).Include(q => q.Answers)
+                                         .Include(q => q.Translations).ThenInclude(t => t.QuestionImage)
+                                         .Include(q => q.Answers).ThenInclude(a => a.Translations)
                                          .FirstOrDefaultAsync(q => q.Id == id);
         if (requestedQuestion is null)
         {
@@ -168,7 +201,42 @@ public class QuestionsController : Controller
         }
 
         requestedQuestion.Answers = requestedQuestion.Answers.OrderBy(a => a.AnswerOrder).ToArray();
+        ViewData["SelectedLanguage"] = GameLanguageExtensions.ParseCode(lang);
         return View(requestedQuestion);
+    }
+
+    [NonAction]
+    private static void ApplyImageUpdate(
+        QuestionTranslationEntity translation,
+        string langCode,
+        byte[]? blackWhiteBytes,
+        byte[]? coloredBytes)
+    {
+        var currentImage = translation.QuestionImage;
+        var newBlackWhite = blackWhiteBytes ?? currentImage.BlackWhiteImageSource;
+        var newColored = coloredBytes ?? currentImage.ColoredImageSource;
+        var isSharedImage = currentImage.QuestionTranslations.Count > 1;
+
+        if (isSharedImage)
+        {
+            var baseName = Path.GetFileNameWithoutExtension(currentImage.ImageName);
+            var newName = $"{baseName}-{langCode}{QuestionImage.ImageExtension}";
+            var updatedImage = new QuestionImage(newName, newBlackWhite, newColored);
+            translation.QuestionImage = new QuestionImageEntity
+            {
+                ImageName = newName,
+                BlackWhiteImageSource = newBlackWhite,
+                ColoredImageSource = newColored,
+                HashCode = updatedImage.GetHashCode()
+            };
+        }
+        else
+        {
+            currentImage.BlackWhiteImageSource = newBlackWhite;
+            currentImage.ColoredImageSource = newColored;
+            var updatedImage = new QuestionImage(currentImage.ImageName, newBlackWhite, newColored);
+            currentImage.HashCode = updatedImage.GetHashCode();
+        }
     }
 
     [NonAction]

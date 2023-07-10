@@ -1,24 +1,18 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Windows;
 using AutoMapper;
-using GamePlanetarium.Domain.Answer;
 using GamePlanetarium.Domain.Entities;
-using GamePlanetarium.Domain.Entities.GameData;
 using GamePlanetarium.Domain.Entities.Statistics;
 using GamePlanetarium.Domain.Game;
-using GamePlanetarium.Domain.GameSeeds;
 using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Mappings;
-using GamePlanetarium.Domain.Question;
 using GamePlanetarium.Domain.Statistics;
 using GamePlanetarium.Services;
 using GamePlanetarium.ViewModels;
-using Microsoft.EntityFrameworkCore;
 
 namespace GamePlanetarium;
 
@@ -105,40 +99,13 @@ public partial class App
         try
         {
             using var db = new GameDb(_connectionString);
-            GameDbSeeder.EnsureSeeded(db, _mapper!);
-            var (questionTextSeedUkr, questionImagesUkr, correctAnswersUkr) = GetGameSeedsFromDb(
-                db, q => q.QuestionNumber <= GameObservable.QuestionsCount && q.IsUkr);
-            var (questionTextSeedEng, questionImagesEng, _) = GetGameSeedsFromDb(
-                db, q => q.QuestionNumber <= GameObservable.QuestionsCount && !q.IsUkr);
-            if (questionTextSeedUkr.Data.Length != GameObservable.QuestionsCount ||
-                questionTextSeedEng.Data.Length != GameObservable.QuestionsCount)
-            {
-                return null;
-            }
-
-            var localizedContent = new Dictionary<GameLanguage, LocalizedGameContent>
-            {
-                [GameLanguage.Uk] = new(GameLanguage.Uk, questionTextSeedUkr, questionImagesUkr),
-                [GameLanguage.En] = new(GameLanguage.En, questionTextSeedEng, questionImagesEng)
-            };
-            return new GameFactory(localizedContent, correctAnswersUkr);
+            GameDbSeeder.EnsureSeeded(db);
+            return GameDataLoader.LoadFromDb(db, _mapper!);
         }
         catch
         {
             return null;
         }
-    }
-
-    private (QuestionTextSeed, QuestionImage[], Answers[][]) GetGameSeedsFromDb(
-        GameDb db, Func<QuestionEntity, bool> gameQuestionsPredicate)
-    {
-        var game = new GameObservable(db.Questions
-                                        .Include(q => q.Answers).Include(q => q.QuestionImage)
-                                        .Where(gameQuestionsPredicate)
-                                        .OrderBy(q => q.QuestionNumber)
-                                        .ToArray()
-                                        .Select(q => _mapper!.Map<SingleAnswerQuestion>(q)).ToArray());
-        return (game.GetQuestionTextSeed(), game.GetQuestionImages(), game.GetAllCorrectAnswers());
     }
 
     private void TrySaveGameStatistics(GameStatisticsDataCollector statistics)
