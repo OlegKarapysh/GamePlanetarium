@@ -1,5 +1,6 @@
 ﻿using GamePlanetarium.Domain.Answer;
 using GamePlanetarium.Domain.Game;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Question;
 using GamePlanetarium.Domain.Statistics;
 using Moq;
@@ -112,5 +113,22 @@ public class GameStatisticsTest
 
         _sut.QuestionsAnsweredCount.Should()!.Be(1);
         _sut.QuestionsStatistics[0].IncorrectAnswersCount.Should()!.Be(0);
+    }
+
+    [Fact]
+    public void QuestionStatistics_ShouldRecordQuestionNumberAndLanguageCode()
+    {
+        var info = new AnsweredQuestionInfo
+        {
+            QuestionNumber = 4,
+            FirstAnswer = new Answer.Answer("answer", Answers.First, true),
+            IsAnsweredCorrectly = true,
+            LanguageCode = GameLanguage.En.ToCode()
+        };
+
+        _gameObservableMock.Raise(g => { g.TriedAnsweringQuestion += null!; }, info);
+
+        _sut.QuestionsStatistics[4].QuestionNumber.Should()!.Be(5);
+        _sut.QuestionsStatistics[4].LanguageCode.Should()!.Be(GameLanguage.En.ToCode());
     }
 }

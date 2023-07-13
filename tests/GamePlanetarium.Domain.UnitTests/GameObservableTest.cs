@@ -1,6 +1,7 @@
 ﻿using GamePlanetarium.Domain.Answer;
 using GamePlanetarium.Domain.Game;
 using GamePlanetarium.Domain.GameSeeds;
+using GamePlanetarium.Domain.Localization;
 using GamePlanetarium.Domain.Question;
 
 namespace GamePlanetarium.Domain.UnitTests;
@@ -210,5 +211,18 @@ public class GameObservableTest
         result.Should()!.HaveCount(2);
         result[0].Should()!.Equal(Answers.Second);
         result[1].Should()!.Equal(Answers.First, Answers.Second, Answers.Third);
+    }
+
+    [Fact]
+    public void TryAnswerQuestion_ShouldReportCurrentLanguageCode_InEventArgs()
+    {
+        AnsweredQuestionInfo? capturedInfo = null;
+        _sut.CurrentLanguage = GameLanguage.En;
+        _sut.TriedAnsweringQuestion += (_, info) => capturedInfo = info;
+
+        _sut.TryAnswerQuestion(0, Answers.Second);
+
+        capturedInfo.Should()!.NotBeNull();
+        capturedInfo!.LanguageCode.Should()!.Be(GameLanguage.En.ToCode());
     }
 }
