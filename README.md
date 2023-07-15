@@ -4,10 +4,10 @@ Interactive space quiz application created for Dnipro Planetarium (Planetarium N
 
 ## Solution Structure
 
-- `src/GamePlanetarium.Domain` — core quiz domain model, 15 localized Ukrainian/English question and image seeds, EF Core `GameDb` context and seeder, AutoMapper profiles, and game statistics collection.
-- `src/GamePlanetarium` — fullscreen WPF kiosk application (`net7.0-windows`) with Ukrainian/English localization toggle, single-instance guard, progress-indicated reset/localization switching, and automatic offline fallback when SQL Server is unavailable.
-- `src/GamePlanetarium.WebUI` — ASP.NET Core MVC web interface for viewing and editing localized questions, answers, and PNG images, as well as inspecting and deleting game session statistics.
-- `tests/GamePlanetarium.Domain.UnitTests` — xUnit test suite covering domain logic, seeds, mappings, and statistics collection.
+- `src/GamePlanetarium.Domain` — core quiz domain model, normalized multilingual question/answer translation entities with shared images, 15 Ukrainian/English question and image seeds, EF Core `GameDb` context, seeder and loader, AutoMapper profiles, and language-aware game statistics collection.
+- `src/GamePlanetarium` — fullscreen WPF kiosk application (`net7.0-windows`) with `.resx`-based `LocalizationService`, synchronous multi-language switching, single-instance guard, and automatic offline fallback when SQL Server is unavailable.
+- `src/GamePlanetarium.WebUI` — ASP.NET Core MVC web interface with parameterized language views, side-by-side translation editing with shared answer correctness and optional PNG uploads, and game session statistics inspection.
+- `tests/GamePlanetarium.Domain.UnitTests` — xUnit test suite covering domain logic, seeds, multilingual mappings, deduplicated seeding/loading, and statistics collection.
 
 ## Prerequisites
 
@@ -27,7 +27,7 @@ Both `src/GamePlanetarium/appsettings.json` and `src/GamePlanetarium.WebUI/appse
 }
 ```
 
-On first launch of the WPF application with an available SQL Server instance, `GameDbSeeder` automatically creates the `GamePlanetarium` database and seeds all 15 Ukrainian and English questions along with their images. If SQL Server is unreachable, the WPF application falls back to its built-in seeds and runs without saving statistics.
+On first launch of the WPF application with an available SQL Server instance, `GameDbSeeder` automatically creates the `GamePlanetarium` database and seeds all 15 questions with their Ukrainian and English translations and deduplicated images. If SQL Server is unreachable, the WPF application falls back to its built-in seeds and runs without saving statistics.
 
 ## Build and Test
 
