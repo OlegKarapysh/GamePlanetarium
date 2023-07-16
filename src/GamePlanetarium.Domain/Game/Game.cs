@@ -11,7 +11,13 @@ public class Game
         
     public Game(IQuestion[] questions)
     {
-        Questions = questions ?? throw new ArgumentNullException(nameof(questions));
+        ArgumentNullException.ThrowIfNull(questions);
+        if (questions.Length == 0 || questions.Any(q => q is null))
+        {
+            throw new ArgumentException("Questions cannot be empty or contain null elements!", nameof(questions));
+        }
+
+        Questions = questions;
     }
 
     public virtual bool TryAnswerQuestion(byte questionNumber, params Answers[] answerNumbers)

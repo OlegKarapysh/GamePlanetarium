@@ -30,6 +30,12 @@ public sealed class GameObservable : Game, IGameObservable
     public GameObservable(IQuestion[] questions, GameLanguage initialLanguage = GameLanguage.Uk)
         : base(questions)
     {
+        if (questions.Length != QuestionsCount)
+        {
+            throw new ArgumentException(
+                $"Number of questions in game must be equal to {QuestionsCount}!", nameof(questions));
+        }
+
         CurrentLanguage = initialLanguage;
     }
 

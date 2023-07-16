@@ -75,11 +75,12 @@ public class MappingsTest
             new("answer5", Answers.Second, false),
             new("answer6", Answers.Third, false)
         };
-        var questions = new IQuestion[]
-        {
-            new SingleAnswerQuestion("question1", answers1, questionImage),
-            new SingleAnswerQuestion("question1", answers2, questionImage)
-        };
+        var questions = Enumerable.Range(0, GameObservable.QuestionsCount)
+            .Select(i => (IQuestion)new SingleAnswerQuestion(
+                $"question{i + 1}",
+                i == 0 ? answers1 : answers2,
+                questionImage))
+            .ToArray();
         var game = new GameObservable(questions);
         var gameStatistics = new GameStatisticsDataCollector(game);
         game.TryAnswerQuestion(0, Answers.Second);
