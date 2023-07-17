@@ -29,6 +29,27 @@
             <Style x:Key="WithDefaultFont" TargetType="{x:Type Window}">
                 <Setter Property="FontFamily" Value="{StaticResource InterRegular}"/>
                 <Setter Property="FontSize" Value="30"/>
+                <Setter Property="Stylus.IsPressAndHoldEnabled" Value="False"/>
+                <Setter Property="Stylus.IsFlicksEnabled" Value="False"/>
+            </Style>
+
+            <ControlTemplate x:Key="NoHighlightingTemplate" TargetType="{x:Type Button}">
+                <Border Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        SnapsToDevicePixels="True">
+                    <ContentPresenter HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"/>
+                </Border>
+            </ControlTemplate>
+
+            <Style x:Key="ImageButton" TargetType="{x:Type Button}">
+                <Setter Property="Template" Value="{StaticResource NoHighlightingTemplate}"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+                <Setter Property="BorderThickness" Value="0"/>
+                <Setter Property="Padding" Value="0"/>
+                <Setter Property="Focusable" Value="False"/>
             </Style>
             
             <Style x:Key="BorderWithShadow" TargetType="{x:Type Border}">
@@ -68,6 +89,7 @@
                 <Setter Property="VerticalAlignment" Value="Top"/>
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
+                <Setter Property="Focusable" Value="False"/>
                 <Setter Property="Content">
                     <Setter.Value>
                         <Grid>

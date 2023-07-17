@@ -26,9 +26,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <Button Grid.Row="0" Grid.Column="2" x:Name="CloseButton"  
+            <Button Grid.Row="0" Grid.Column="2" x:Name="CloseButton"
                     Style="{StaticResource CloseButton}"
-                    TouchUp="CloseButton_OnTouchUp"
                     Click="CloseButton_OnClick"/>
             <TextBlock Grid.Row="{Binding MessageRow}" Grid.RowSpan="{Binding MessageRowSpan}"
                        Grid.Column="{Binding MessageColumn}" Grid.ColumnSpan="2"

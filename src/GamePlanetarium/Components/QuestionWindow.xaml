@@ -12,21 +12,12 @@
         Style="{StaticResource WithDefaultFont}"
         Loaded="QuestionWindow_OnLoaded">
     <Window.Resources>
-        <ControlTemplate x:Key="NoHighlightingTemplate" TargetType="{x:Type Button}">
-            <Border Background="{TemplateBinding Background}" 
-                    BorderBrush="{TemplateBinding BorderBrush}" 
-                    BorderThickness="{TemplateBinding BorderThickness}"
-                    SnapsToDevicePixels="True">
-                <ContentPresenter HorizontalAlignment="Center" 
-                                  VerticalAlignment="Center" />
-            </Border>
-        </ControlTemplate>
         <Style x:Key="AnswerButton" TargetType="{x:Type Button}">
             <Setter Property="Template" Value="{StaticResource NoHighlightingTemplate}"/>
             <Setter Property="Margin" Value="0 1"/>
             <Setter Property="Padding" Value="20 1 20 1"/>
+            <Setter Property="Focusable" Value="False"/>
             <EventSetter Event="Click" Handler="OnAnswerButtonActivated"/>
-            <!-- <EventSetter Event="TouchUp" Handler="OnAnswerButtonActivated"/> -->
         </Style>
     </Window.Resources>
     
