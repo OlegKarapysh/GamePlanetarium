@@ -21,7 +21,6 @@
                                       ShadowDepth="10" BlurRadius="14" />
                 </Setter.Value>
             </Setter>
-            <EventSetter Event="MouseDown" Handler="OnQuestionImageActivated"/>
         </Style>
     </Window.Resources>
     
@@ -58,19 +57,26 @@
                          MaxHeight="70"
                          Visibility="Hidden"/>
             
-            <Image Grid.Row="0" Grid.Column="2"
-                   x:Name="ChangeLocalizationImage"
-                   Source="Images/localization_white.png"
-                   MaxHeight="80"
-                   HorizontalAlignment="Right"
-                   MouseDown="ChangeLocalizationImage_OnActivated"/>
-            
-            <Image Grid.Row="0" Grid.Column="3"
-                   x:Name="RestartImage"
-                   Source="Images/restart_white.png"
-                   MaxHeight="80"
-                   HorizontalAlignment="Right"
-                   MouseDown="RestartImage_OnActivated"/>
+            <Button Grid.Row="0" Grid.Column="2"
+                    x:Name="ChangeLocalizationButton"
+                    HorizontalAlignment="Right"
+                    Style="{StaticResource ImageButton}"
+                    Command="{Binding ChangeLocalizationCommand}">
+                <Image x:Name="ChangeLocalizationImage"
+                       Source="Images/localization_white.png"
+                       MaxHeight="80"/>
+            </Button>
+
+            <Button Grid.Row="0" Grid.Column="3"
+                    x:Name="RestartButton"
+                    HorizontalAlignment="Right"
+                    Style="{StaticResource ImageButton}"
+                    Command="{Binding RestartGameCommand}"
+                    CommandParameter="{Binding ElementName=WorkProgressBar}">
+                <Image x:Name="RestartImage"
+                       Source="Images/restart_white.png"
+                       MaxHeight="80"/>
+            </Button>
         </Grid>
         
         <Canvas Grid.Row="2" Grid.Column="1">
@@ -107,15 +113,19 @@
             </ItemsControl.ItemContainerStyle>
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type viewModels:QuestionImageViewModel}">
-                    <Image Tag="{Binding QuestionImageTagIndex}"
-                           Source="{Binding ImageSource}"
-                           IsEnabled="{Binding IsEnabled}"
-                           MaxHeight="{Binding MaxHeight}"
-                           Style="{StaticResource QuestionImage}">
-                        <Image.LayoutTransform>
-                            <RotateTransform Angle="{Binding RotateAngle}"/>
-                        </Image.LayoutTransform>
-                    </Image>
+                    <Button Style="{StaticResource ImageButton}"
+                            Background="{x:Null}"
+                            IsEnabled="{Binding IsEnabled}"
+                            Command="{Binding DataContext.ShowQuestionImageCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                            CommandParameter="{Binding QuestionImageTagIndex}">
+                        <Image Source="{Binding ImageSource}"
+                               MaxHeight="{Binding MaxHeight}"
+                               Style="{StaticResource QuestionImage}">
+                            <Image.LayoutTransform>
+                                <RotateTransform Angle="{Binding RotateAngle}"/>
+                            </Image.LayoutTransform>
+                        </Image>
+                    </Button>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>

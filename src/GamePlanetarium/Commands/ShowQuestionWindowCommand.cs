@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Windows.Controls;
 using System.Windows.Input;
 using GamePlanetarium.Components;
 using GamePlanetarium.ViewModels;
@@ -18,12 +17,18 @@ public class ShowQuestionWindowCommand : ICommand
 
     public ShowQuestionWindowCommand(MainWindowViewModel mainWindow) => _mainWindow = mainWindow;
 
-    public bool CanExecute(object? parameter) => true;
+    public bool CanExecute(object? parameter) =>
+        parameter is byte imageNumber &&
+        imageNumber < _mainWindow.Game.Questions.Length &&
+        !_mainWindow.Game.Questions[imageNumber].IsAnswered;
 
     public void Execute(object? parameter)
     {
-        var image = (Image)parameter!;
-        var imageNumber = (byte)image.Tag!;
+        if (parameter is not byte imageNumber || !CanExecute(imageNumber))
+        {
+            return;
+        }
+
         new QuestionWindow(_mainWindow.Game, imageNumber, _mainWindow.Localization).ShowDialog();
         if (!_mainWindow.Game.Questions[imageNumber].IsAnswered)
         {
@@ -32,5 +37,6 @@ public class ShowQuestionWindowCommand : ICommand
 
         _mainWindow.QuestionImages[imageNumber].ImageSource = _mainWindow.CurrentBitmapImages[imageNumber].Colored;
         _mainWindow.QuestionImages[imageNumber].IsEnabled = false;
+        CommandManager.InvalidateRequerySuggested();
     }
 }
