@@ -9,14 +9,14 @@ public class SingleAnswerQuestion : Question
         get => _answers;
         init
         {
-            ArgumentNullException.ThrowIfNull(value);
+            ThrowIfIncorrectAnswersCount(value);
             var correctAnswer = value.FirstOrDefault(a => a.IsCorrect);
-            ThrowIfNoCorrectAnswers(correctAnswer);
+            ThrowIfNoCorrectAnswers(correctAnswer is null ? null : new[] { correctAnswer });
             _answers = value;
-            CorrectAnswer = correctAnswer;
+            CorrectAnswer = correctAnswer!;
         }
     }
-    public Answer.Answer CorrectAnswer { get; init; }
+    public Answer.Answer CorrectAnswer { get; init; } = null!;
 
     private readonly Answer.Answer[] _answers = null!;
 
@@ -27,8 +27,8 @@ public class SingleAnswerQuestion : Question
     public SingleAnswerQuestion(string text, Answer.Answer[] answers, QuestionImage image)
         : base(text, answers, image)
     {
-        ArgumentNullException.ThrowIfNull(image);
     }
 
-    public override bool CheckIfCorrect(params Answer.Answer[] answers) => answers is [{ IsCorrect: true }];
+    public override bool CheckIfCorrect(params Answer.Answer[] answers) =>
+        answers is [{ IsCorrect: true } answer] && Answers.Contains(answer);
 }

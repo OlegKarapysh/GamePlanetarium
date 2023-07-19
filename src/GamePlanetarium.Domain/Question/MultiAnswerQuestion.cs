@@ -15,5 +15,8 @@ public class MultiAnswerQuestion : Question
     }
         
     public override bool CheckIfCorrect(params Answer.Answer[] answers) =>
-        answers.Length == CorrectAnswers.Length && answers.All(CorrectAnswers.Contains);
+        answers is not null &&
+        answers.Length == CorrectAnswers.Length &&
+        answers.Distinct().Count() == CorrectAnswers.Length &&
+        answers.All(CorrectAnswers.Contains);
 }

@@ -39,13 +39,9 @@ public sealed class GameObservable : Game, IGameObservable
         CurrentLanguage = initialLanguage;
     }
 
-    public override bool TryAnswerQuestion(byte questionNumber, params Answers[] answerNumbers)
+    protected override void OnQuestionAttempted(byte questionNumber, Answer.Answer[] selectedAnswers, bool isCorrect)
     {
-        var isAnswerCorrect = base.TryAnswerQuestion(questionNumber, answerNumbers);
-        var firstAnswer = Questions[questionNumber].Answers[(int)answerNumbers.First()];
-        OnQuestionAnswered(questionNumber, firstAnswer, isAnswerCorrect);
-
-        return isAnswerCorrect;
+        OnQuestionAnswered(questionNumber, selectedAnswers[0], isCorrect);
     }
 
     private void OnGameEnded() => GameEnded?.Invoke(this, EventArgs.Empty);

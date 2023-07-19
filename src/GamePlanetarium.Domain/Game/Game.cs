@@ -22,26 +22,44 @@ public class Game
 
     public virtual bool TryAnswerQuestion(byte questionNumber, params Answers[] answerNumbers)
     {
+        ArgumentNullException.ThrowIfNull(answerNumbers);
         if (questionNumber >= Questions.Length)
         {
             throw new ArgumentOutOfRangeException(nameof(questionNumber));
+        }
+        if (answerNumbers.Length == 0)
+        {
+            throw new ArgumentException("At least one answer must be provided!", nameof(answerNumbers));
         }
         if (IsGameEnded)
         {
             throw new InvalidOperationException("Cannot answer the question when the game has ended!");
         }
-        
+
         var question = Questions[questionNumber];
-        var isAnswerCorrect = question.TryAnswer(
-            answerNumbers
-                .Select(answerNumber => question.Answers[(int)answerNumber])
-                .ToArray());
+        var selectedAnswers = new Answer.Answer[answerNumbers.Length];
+        for (int i = 0; i < answerNumbers.Length; i++)
+        {
+            var answerIndex = (int)answerNumbers[i];
+            if (answerIndex < 0 || answerIndex >= question.Answers.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(answerNumbers));
+            }
+            selectedAnswers[i] = question.Answers[answerIndex];
+        }
+
+        var isAnswerCorrect = question.TryAnswer(selectedAnswers);
+        OnQuestionAttempted(questionNumber, selectedAnswers, isAnswerCorrect);
         if (isAnswerCorrect)
         {
             IsGameEnded = Questions.All(q => q.IsAnswered);
         }
 
         return isAnswerCorrect;
+    }
+
+    protected virtual void OnQuestionAttempted(byte questionNumber, Answer.Answer[] selectedAnswers, bool isCorrect)
+    {
     }
 
     public QuestionTextSeed GetQuestionTextSeed()

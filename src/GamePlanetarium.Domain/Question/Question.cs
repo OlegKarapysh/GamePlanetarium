@@ -18,6 +18,7 @@ public abstract class Question : IQuestion
     [SetsRequiredMembers]
     protected Question(string text, Answer.Answer[] answers, QuestionImage questionImage)
     {
+        ArgumentNullException.ThrowIfNull(text);
         ArgumentNullException.ThrowIfNull(questionImage);
         ThrowIfIncorrectAnswersCount(answers);
         Text = text;
@@ -44,9 +45,9 @@ public abstract class Question : IQuestion
 
     protected void ThrowIfIncorrectAnswersCount(params Answer.Answer[]? answers)
     {
-        if (answers is null || answers.Length != AnswersCount)
+        if (answers is null || answers.Length != AnswersCount || answers.Any(a => a is null))
         {
-            throw new ArgumentException($"Exactly {AnswersCount} answers must be provided!");
+            throw new ArgumentException($"Exactly {AnswersCount} non-null answers must be provided!");
         }
     }
 }
