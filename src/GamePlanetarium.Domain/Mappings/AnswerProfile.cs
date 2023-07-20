@@ -29,7 +29,8 @@ public class AnswerProfile : Profile
             .ForMember(d => d.Text, s => s.MapFrom((src, _, _, ctx) =>
             {
                 var languageCode = ResolveLanguageCode(ctx);
-                var translation = src.Translations.FirstOrDefault(t => t.LanguageCode == languageCode)
+                var translation = src.Translations.FirstOrDefault(
+                                      t => string.Equals(t.LanguageCode, languageCode, StringComparison.OrdinalIgnoreCase))
                                   ?? src.Translations.First();
                 return translation.AnswerText;
             }));

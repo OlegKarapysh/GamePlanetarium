@@ -30,7 +30,8 @@ public class QuestionProfile : Profile
     private static QuestionTranslationEntity ResolveTranslation(QuestionEntity source, ResolutionContext context)
     {
         var languageCode = ResolveLanguageCode(context);
-        return source.Translations.FirstOrDefault(t => t.LanguageCode == languageCode)
+        return source.Translations.FirstOrDefault(
+                   t => string.Equals(t.LanguageCode, languageCode, StringComparison.OrdinalIgnoreCase))
                ?? source.Translations.First();
     }
 

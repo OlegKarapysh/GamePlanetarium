@@ -22,9 +22,15 @@ public static class GameLanguageExtensions
         _ => throw new ArgumentOutOfRangeException(nameof(language))
     };
 
-    public static GameLanguage ParseCode(string? code) => code?.Trim().ToLowerInvariant() switch
+    public static GameLanguage ParseCode(string? code)
     {
-        "en" or "en-us" or "en-gb" => GameLanguage.En,
-        _ => GameLanguage.Uk
-    };
+        var normalized = code?.Trim().ToLowerInvariant();
+        if (normalized == "en" ||
+            (normalized is not null && (normalized.StartsWith("en-") || normalized.StartsWith("en_"))))
+        {
+            return GameLanguage.En;
+        }
+
+        return GameLanguage.Uk;
+    }
 }

@@ -46,15 +46,24 @@ public class GameFactory : IGameFactory
         ArgumentNullException.ThrowIfNull(localizedContent);
         ArgumentNullException.ThrowIfNull(correctAnswers);
 
-        if (localizedContent.Count == 0 || correctAnswers.Length != GameObservable.QuestionsCount)
+        if (localizedContent.Count == 0 ||
+            correctAnswers.Length != GameObservable.QuestionsCount ||
+            correctAnswers.Any(a => a.Length == 0))
         {
             throw new ArgumentException("Number of seed data must correspond to QuestionsCount of game!");
         }
 
-        foreach (var content in localizedContent.Values)
+        foreach (var (language, content) in localizedContent)
         {
-            if (content.QuestionTextSeed.Data.Length != GameObservable.QuestionsCount ||
-                content.QuestionImages.Length != GameObservable.QuestionsCount)
+            if (content is null ||
+                content.Language != language ||
+                content.QuestionTextSeed.Data is null ||
+                content.QuestionTextSeed.Data.Length != GameObservable.QuestionsCount ||
+                content.QuestionImages.Length != GameObservable.QuestionsCount ||
+                content.QuestionImages.Any(img => img is null) ||
+                content.QuestionTextSeed.Data.Any(d =>
+                    d?.AnswersText is null ||
+                    d.AnswersText.Length != Question.Question.AnswersCount))
             {
                 throw new ArgumentException("Number of seed data must correspond to QuestionsCount of game!");
             }

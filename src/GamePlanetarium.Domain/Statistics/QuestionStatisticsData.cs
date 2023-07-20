@@ -12,7 +12,7 @@ public class QuestionStatisticsData
 
     public void UpdateIncorrectAnswersCount(bool isAnswerCorrect)
     {
-        if (!isAnswerCorrect)
+        if (!isAnswerCorrect && IncorrectAnswersCount < byte.MaxValue)
         {
             IncorrectAnswersCount++;
         }
