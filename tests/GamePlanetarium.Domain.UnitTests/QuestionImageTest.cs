@@ -15,18 +15,35 @@ public class QuestionImageTest
     }
 
     [Fact]
+    public void Constructor_ShouldInitializeProperties()
+    {
+        // Arrange
+        const string imageName = "planet.png";
+        var blackWhite = new byte[] { 10, 20, 30 };
+        var colored = new byte[] { 40, 50, 60 };
+
+        // Act
+        var image = new QuestionImage(imageName, blackWhite, colored);
+
+        // Assert
+        image.ImageName.Should()!.Be(imageName);
+        image.BlackWhiteImageSource.Should()!.Equal(blackWhite);
+        image.ColoredImageSource.Should()!.Equal(colored);
+    }
+
+    [Fact]
     public void Equals_ShouldReturnTrue_WhenQuestionImagesAreEqual()
     {
-        // Assign.
+        // Arrange
         var equalSut = new QuestionImage(_imageName, _blackWhiteImage, _coloredImage);
 
-        // Act.
+        // Act
         var result = _sut.Equals(equalSut);
-        
-        // Assert.
+
+        // Assert
         result.Should()!.BeTrue();
     }
-    
+
     [Theory]
     [InlineData("differentName", new byte[] { 0 }, new byte[] { 0 })]
     [InlineData("firstImage", new byte[] { 0, 0 }, new byte[] { 0, 0 })]
@@ -35,13 +52,13 @@ public class QuestionImageTest
     public void Equals_ShouldReturnFalse_WhenQuestionImagesAreDifferent(
         string imageName, byte[] blackWhiteImage, byte[] coloredImage)
     {
-        // Assign.
+        // Arrange
         var differentSut = new QuestionImage(imageName, blackWhiteImage, coloredImage);
 
-        // Act.
+        // Act
         var result = _sut.Equals(differentSut);
-        
-        // Assert.
+
+        // Assert
         result.Should()!.BeFalse();
     }
 
@@ -52,39 +69,39 @@ public class QuestionImageTest
     public void GetHashCode_ShouldReturnDifferentCode_WhenQuestionImagesAreDifferent(
         byte[] blackWhiteImage, byte[] coloredImage)
     {
-        // Assign.
+        // Arrange
         var differentSut = new QuestionImage("", blackWhiteImage, coloredImage);
 
-        // Act.
-        var result = _sut.GetHashCode() != differentSut.GetHashCode();
-        
-        // Assert.
-        result.Should()!.BeTrue();
+        // Act
+        var areDifferent = _sut.GetHashCode() != differentSut.GetHashCode();
+
+        // Assert
+        areDifferent.Should()!.BeTrue();
     }
 
     [Fact]
     public void GetHashCode_ShouldReturnSameCode_WhenQuestionImagesAreEqual()
     {
-        // Assign.
+        // Arrange
         var equalSut = new QuestionImage(_imageName, _blackWhiteImage, _coloredImage);
-        
-        // Act.
-        var result = _sut.GetHashCode() == equalSut.GetHashCode();
-        
-        // Assert.
-        result.Should()!.BeTrue();
+
+        // Act
+        var areEqual = _sut.GetHashCode() == equalSut.GetHashCode();
+
+        // Assert
+        areEqual.Should()!.BeTrue();
     }
 
     [Fact]
     public void ToString_ShouldReturnImageName()
     {
-        // Assign.
+        // Arrange
         var expected = _imageName;
-        
-        // Act.
+
+        // Act
         var result = _sut.ToString();
-        
-        // Assert.
+
+        // Assert
         result.Should()!.Be(expected);
     }
 }
