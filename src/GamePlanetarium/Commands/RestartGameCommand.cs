@@ -22,28 +22,30 @@ public class RestartGameCommand : ICommand
 
     public RestartGameCommand(MainWindowViewModel mainWindow) => _mainWindow = mainWindow;
 
-    public bool CanExecute(object? parameter) => !_isExecuting;
+    public bool CanExecute(object? parameter) => !_isExecuting && !_mainWindow.IsRestarting;
 
     public void Execute(object? parameter)
     {
-        if (_isExecuting || _mainWindow.Game.Questions.All(q => !q.IsAnswered))
+        if (_isExecuting || _mainWindow.IsRestarting || _mainWindow.Game.Questions.All(q => !q.IsAnswered))
         {
             return;
         }
 
         _isExecuting = true;
+        _mainWindow.IsRestarting = true;
         CommandManager.InvalidateRequerySuggested();
         var progressBar = (ProgressBar)parameter!;
         var dispatcher = progressBar.Dispatcher;
         progressBar.Value = 0;
         progressBar.Visibility = Visibility.Visible;
         var currentLanguage = _mainWindow.Localization.CurrentLanguage;
+        var statisticsToSave = _mainWindow.GameStatistics;
         var backgroundWorker = new BackgroundWorker { WorkerReportsProgress = true };
         backgroundWorker.DoWork += (sender, _) =>
         {
             var worker = (sender as BackgroundWorker)!;
             worker.ReportProgress(15);
-            _mainWindow.SaveGameStatistics();
+            _mainWindow.SaveGameStatistics(statisticsToSave);
             worker.ReportProgress(50);
 
             var bitmapImages = _mainWindow.BitmapImagesByLanguage[currentLanguage];
@@ -63,14 +65,18 @@ public class RestartGameCommand : ICommand
         };
         backgroundWorker.ProgressChanged += (_, args) =>
         {
-            progressBar.Value = args.ProgressPercentage;
+            dispatcher.BeginInvoke(() => progressBar.Value = args.ProgressPercentage);
         };
         backgroundWorker.RunWorkerCompleted += (_, _) =>
         {
-            progressBar.Visibility = Visibility.Hidden;
-            progressBar.Value = 0;
-            _isExecuting = false;
-            CommandManager.InvalidateRequerySuggested();
+            dispatcher.BeginInvoke(() =>
+            {
+                progressBar.Visibility = Visibility.Hidden;
+                progressBar.Value = 0;
+                _isExecuting = false;
+                _mainWindow.IsRestarting = false;
+                CommandManager.InvalidateRequerySuggested();
+            });
         };
         backgroundWorker.RunWorkerAsync();
     }

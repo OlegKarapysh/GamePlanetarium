@@ -18,6 +18,7 @@ public class ShowQuestionWindowCommand : ICommand
     public ShowQuestionWindowCommand(MainWindowViewModel mainWindow) => _mainWindow = mainWindow;
 
     public bool CanExecute(object? parameter) =>
+        !_mainWindow.IsRestarting &&
         parameter is byte imageNumber &&
         imageNumber < _mainWindow.Game.Questions.Length &&
         !_mainWindow.Game.Questions[imageNumber].IsAnswered;

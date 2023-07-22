@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using AutoMapper;
@@ -30,9 +31,12 @@ public class MainWindowViewModel : ViewModelBase
     public ICommand RestartGameCommand { get; }
     public ICommand ChangeLocalizationCommand { get; }
     public ObservableCollection<QuestionImageViewModel> QuestionImages { get; }
+    public bool IsRestarting { get; internal set; }
 
     private readonly QuestionImageViewModel.QuestionImagePosition[] _questionImagePositions;
     private readonly Action<GameStatisticsDataCollector>? _saveGameStatistics;
+    private readonly object _saveLock = new();
+    private GameStatisticsDataCollector? _lastSavedStatistics;
 
     public MainWindowViewModel(
         IGameFactory gameFactory,
@@ -42,7 +46,17 @@ public class MainWindowViewModel : ViewModelBase
     {
         GameFactory = gameFactory;
         Localization = localization;
-        GameFactory.OnGameEnded = (_, _) => ShowVictoryWindow();
+        GameFactory.OnGameEnded = (_, _) =>
+        {
+            if (Application.Current is not null)
+            {
+                Application.Current.Dispatcher.BeginInvoke(ShowVictoryWindow);
+            }
+            else
+            {
+                ShowVictoryWindow();
+            }
+        };
         Mapper = mapper;
         _saveGameStatistics = saveGameStatistics;
         Game = gameFactory.GetGame(localization.CurrentLanguage);
@@ -76,9 +90,20 @@ public class MainWindowViewModel : ViewModelBase
         ChangeLocalizationCommand = new ChangeLocalizationCommand(this);
     }
 
-    public void SaveGameStatistics()
+    public void SaveGameStatistics(GameStatisticsDataCollector? statistics = null)
     {
-        _saveGameStatistics?.Invoke(GameStatistics);
+        var target = statistics ?? GameStatistics;
+        lock (_saveLock)
+        {
+            if (ReferenceEquals(_lastSavedStatistics, target))
+            {
+                return;
+            }
+
+            _lastSavedStatistics = target;
+        }
+
+        _saveGameStatistics?.Invoke(target);
     }
 
     private static List<(BitmapImage BlackWhite, BitmapImage Colored)> InitBitmapImages(QuestionImage[] imageSeed)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using System.Linq;
 using System.Resources;
 using GamePlanetarium.Domain.Localization;
 
@@ -24,13 +25,30 @@ public class LocalizationService : INotifyPropertyChanged
     public LocalizationService(GameLanguage initialLanguage = GameLanguage.Uk, IReadOnlyList<GameLanguage>? supportedLanguages = null)
     {
         _resourceManager = new ResourceManager(ResourceBaseName, typeof(LocalizationService).Assembly);
-        SupportedLanguages = supportedLanguages ?? Enum.GetValues<GameLanguage>();
+        var languages = (supportedLanguages ?? Enum.GetValues<GameLanguage>())
+            .Distinct()
+            .ToArray();
+        if (languages.Length == 0)
+        {
+            throw new ArgumentException(@"At least one supported language must be provided!", nameof(supportedLanguages));
+        }
+        if (!languages.Contains(initialLanguage))
+        {
+            throw new ArgumentException(
+                $@"Initial language '{initialLanguage}' is not in supported languages!", nameof(initialLanguage));
+        }
+
+        SupportedLanguages = languages;
         CurrentLanguage = initialLanguage;
         CurrentCulture = CultureInfo.GetCultureInfo(initialLanguage.ToCode());
     }
 
     public void SetLanguage(GameLanguage language)
     {
+        if (!SupportedLanguages.Contains(language))
+        {
+            throw new ArgumentException($@"Language '{language}' is not supported!", nameof(language));
+        }
         if (CurrentLanguage == language)
         {
             return;

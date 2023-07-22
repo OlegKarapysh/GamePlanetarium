@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System;
+using System.Windows;
 using GamePlanetarium.Services;
 
 namespace GamePlanetarium.ViewModels;
@@ -50,6 +51,12 @@ public class InfoWindowViewModel : ViewModelBase
 
     public InfoWindowViewModel(MessageType type, LocalizationService localization)
     {
+        ArgumentNullException.ThrowIfNull(localization);
+        if (!Enum.IsDefined(type))
+        {
+            throw new ArgumentOutOfRangeException(nameof(type));
+        }
+
         var typeInt = (int)type;
         Message = localization[MessageKeysByType[typeInt]];
         InfoImageSource = InfoImageSourcesByType[typeInt];

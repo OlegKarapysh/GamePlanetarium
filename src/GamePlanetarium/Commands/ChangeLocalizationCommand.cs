@@ -16,10 +16,16 @@ public class ChangeLocalizationCommand : ICommand
 
     public ChangeLocalizationCommand(MainWindowViewModel mainWindow) => _mainWindow = mainWindow;
 
-    public bool CanExecute(object? parameter) => _mainWindow.Localization.SupportedLanguages.Count > 1;
+    public bool CanExecute(object? parameter) =>
+        _mainWindow is { IsRestarting: false, Localization.SupportedLanguages.Count: > 1 };
 
     public void Execute(object? parameter)
     {
+        if (!CanExecute(parameter))
+        {
+            return;
+        }
+
         var nextLanguage = _mainWindow.Localization.SwitchToNextLanguage();
         var localizedContent = _mainWindow.GameFactory.LocalizedContent[nextLanguage];
         _mainWindow.Game.CurrentLanguage = nextLanguage;
