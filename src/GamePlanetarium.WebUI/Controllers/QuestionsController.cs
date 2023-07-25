@@ -13,6 +13,7 @@ public class QuestionsController : Controller
 {
     private const int MinTextLength = 2;
     private const int MaxTextLength = 1024;
+    private static readonly byte[] PngSignature = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A };
     private readonly GameDb _db;
 
     public QuestionsController(GameDb db) => _db = db;
@@ -151,8 +152,51 @@ public class QuestionsController : Controller
         foreach (var (language, update) in pendingUpdates)
         {
             var langCode = language.ToCode();
-            var questionTranslation = existingQuestion.Translations.FirstOrDefault(t => t.LanguageCode == langCode);
-            if (questionTranslation is not null)
+            var questionTranslation = existingQuestion.Translations.FirstOrDefault(
+                t => string.Equals(t.LanguageCode, langCode, StringComparison.OrdinalIgnoreCase));
+            if (questionTranslation is null)
+            {
+                var fallbackImage = existingQuestion.Translations.FirstOrDefault()?.QuestionImage;
+                if (fallbackImage is null)
+                {
+                    if (update.BlackWhite is null || update.Colored is null)
+                    {
+                        return Json(new
+                        {
+                            success = false,
+                            errorMessage = $"Завантажте обидві картинки питання ({language.ToDisplayName()})!"
+                        });
+                    }
+
+                    var imageName = $"{existingQuestion.QuestionNumber}-{langCode}{QuestionImage.ImageExtension}";
+                    var createdImage = new QuestionImage(imageName, update.BlackWhite, update.Colored);
+                    fallbackImage = new QuestionImageEntity
+                    {
+                        ImageName = imageName,
+                        BlackWhiteImageSource = update.BlackWhite,
+                        ColoredImageSource = update.Colored,
+                        HashCode = createdImage.GetHashCode()
+                    };
+                }
+
+                questionTranslation = new QuestionTranslationEntity
+                {
+                    QuestionId = existingQuestion.Id,
+                    LanguageCode = langCode,
+                    QuestionText = update.QuestionText,
+                    Question = existingQuestion,
+                    QuestionImage = fallbackImage
+                };
+                existingQuestion.Translations.Add(questionTranslation);
+                fallbackImage.QuestionTranslations.Add(questionTranslation);
+
+                if ((update.BlackWhite is not null || update.Colored is not null) &&
+                    fallbackImage.QuestionTranslations.Count > 1)
+                {
+                    ApplyImageUpdate(questionTranslation, langCode, update.BlackWhite, update.Colored);
+                }
+            }
+            else
             {
                 questionTranslation.QuestionText = update.QuestionText;
                 if (update.BlackWhite is not null || update.Colored is not null)
@@ -219,16 +263,19 @@ public class QuestionsController : Controller
 
         if (isSharedImage)
         {
+            currentImage.QuestionTranslations.Remove(translation);
             var baseName = Path.GetFileNameWithoutExtension(currentImage.ImageName);
             var newName = $"{baseName}-{langCode}{QuestionImage.ImageExtension}";
             var updatedImage = new QuestionImage(newName, newBlackWhite, newColored);
-            translation.QuestionImage = new QuestionImageEntity
+            var newImageEntity = new QuestionImageEntity
             {
                 ImageName = newName,
                 BlackWhiteImageSource = newBlackWhite,
                 ColoredImageSource = newColored,
                 HashCode = updatedImage.GetHashCode()
             };
+            newImageEntity.QuestionTranslations.Add(translation);
+            translation.QuestionImage = newImageEntity;
         }
         else
         {
@@ -255,6 +302,13 @@ public class QuestionsController : Controller
 
         using var memoryStream = new MemoryStream();
         await file.CopyToAsync(memoryStream);
-        return (true, memoryStream.ToArray());
+        var bytes = memoryStream.ToArray();
+        if (bytes.Length < PngSignature.Length ||
+            !bytes.AsSpan(0, PngSignature.Length).SequenceEqual(PngSignature))
+        {
+            return (false, null);
+        }
+
+        return (true, bytes);
     }
 }
