@@ -10,6 +10,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamePlanetarium.WebUI", "sr
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamePlanetarium.UnitTests", "tests\GamePlanetarium.UnitTests\GamePlanetarium.UnitTests.csproj", "{F863837D-BC10-42D0-8429-00A276EE7F75}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GamePlanetarium.WebUI.UnitTests", "tests\GamePlanetarium.WebUI.UnitTests\GamePlanetarium.WebUI.UnitTests.csproj", "{ABB26300-2F9E-471B-AA20-86A53E7022D1}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +38,9 @@ Global
 		{F863837D-BC10-42D0-8429-00A276EE7F75}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F863837D-BC10-42D0-8429-00A276EE7F75}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F863837D-BC10-42D0-8429-00A276EE7F75}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ABB26300-2F9E-471B-AA20-86A53E7022D1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ABB26300-2F9E-471B-AA20-86A53E7022D1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ABB26300-2F9E-471B-AA20-86A53E7022D1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ABB26300-2F9E-471B-AA20-86A53E7022D1}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
